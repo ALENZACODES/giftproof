@@ -1,0 +1,46 @@
+const $ = (s) => document.querySelector(s);
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const secs = (ms) => (ms == null ? "n/a" : (ms / 1000).toFixed(1) + " s");
+const verdictText = { wear: "Yes", no: "Not for me", inaccurate: "Preview looks off" };
+
+async function load() {
+  const r = await fetch("/api/report").then((x) => x.json());
+  const s = r.summary;
+  $("#stats").innerHTML = [
+    ["Median latency, live", secs(s.medianLatencyMs)],
+    ["Slowest live try-on", secs(s.slowestLatencyMs)],
+    ["Flagged as off, live", s.flagged + " of " + s.liveTryons],
+    ["Credits used, live", String(s.creditsUsedLive)],
+  ].map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join("");
+
+  const rows = [];
+  for (const run of [...r.runs].reverse()) for (const it of run.items) if (it.latencyMs != null) rows.push({ run, it });
+  const max = Math.max(30000, ...rows.map((x) => x.it.latencyMs)) * 1.05;
+  $("#bars").innerHTML = rows.length ? rows.map(({ run, it }) =>
+    '<div class="bar"><span>' + esc(it.name) + ' <span class="small muted">' + esc(run.mode) + '</span></span>' +
+    '<div class="track"><div class="fill ' + (run.mode === "demo" ? "demo" : "") + '" style="width:' + (100 * it.latencyMs / max).toFixed(1) + '%"></div>' +
+    '<div style="position:absolute;top:0;bottom:0;left:' + (100 * 30000 / max).toFixed(1) + '%;width:2px;background:#990000"></div></div>' +
+    '<span>' + secs(it.latencyMs) + '</span></div>').join("") : '<p class="muted">No runs yet.</p>';
+
+  const ledger = await fetch("/credit-ledger.json").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  let html = "";
+  if (ledger) {
+    const dev = ledger.developmentCreditsUsed, demo = ledger.demoAndJudgingCreditsUsed ?? 0;
+    html += '<div class="meter" title="20 free credits">' + Array.from({ length: 20 }, (_, i) => '<span class="' + (i < dev ? "dev" : i < dev + demo ? "used" : "") + '"></span>').join("") + '</div>';
+    html += '<p class="small muted">Navy: used while building (' + dev + '). Red: used for recorded runs (' + demo + '). Light: still available (' + (20 - dev - demo) + ' of 20). From the saved credit ledger, checked ' + esc(ledger.checkedAt) + '.</p>';
+  }
+  html += '<p>' + s.liveRuns + ' live run' + (s.liveRuns === 1 ? "" : "s") + ' and ' + s.demoReplays + ' demo replay' + (s.demoReplays === 1 ? "" : "s") + ' on this server. Live runs used ' + s.creditsUsedLive + ' credits in total.</p>';
+  $("#credits").innerHTML = html;
+
+  $("#runs").innerHTML = r.runs.length ? r.runs.map((run) =>
+    '<div class="card" style="margin-bottom:14px"><div class="body"><p><strong>Run ' + esc(run.runId) + '</strong> ' +
+    (run.mode === "demo" ? '<span class="badge demo">Demo replay</span>' : '<span class="badge live">Live</span>') +
+    ' <span class="small muted">' + esc(new Date(run.startedAt).toLocaleString()) + '</span></p>' +
+    '<p class="small muted">Whole run ' + secs(run.totalMs) + (run.uploadMs != null ? ', uploads took ' + secs(run.uploadMs) : "") +
+    '. Credits: ' + (run.creditsUsed ?? "n/a") + (run.creditsBefore != null ? ' (balance ' + run.creditsBefore + ' before, ' + run.creditsAfter + ' after)' : "") + '</p>' +
+    (run.error ? '<div class="notice warn">' + esc(run.error) + '</div>' : "") +
+    '<table><thead><tr><th>Item</th><th>Status</th><th>Latency</th><th>Recipient verdict</th><th>Accuracy flag</th></tr></thead><tbody>' +
+    run.items.map((it) => '<tr><td>' + esc(it.name) + '</td><td>' + esc(it.status) + '</td><td>' + secs(it.latencyMs) + '</td><td>' + esc(verdictText[it.verdict] || "No answer yet") + '</td><td>' + (it.flagged ? "Flagged" : "None") + '</td></tr>').join("") +
+    '</tbody></table></div></div>').join("") : '<p class="muted">No runs yet.</p>';
+}
+load();

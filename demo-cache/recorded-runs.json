@@ -1,0 +1,58 @@
+[
+  {
+    "id": "dd5e8177-e006-4a81-9ef8-b78561738f71",
+    "recorded": true,
+    "giftId": "recorded-1",
+    "mode": "live",
+    "startedAt": "2026-12-24T12:31:00.588Z",
+    "uploadMs": 454,
+    "totalMs": 18918,
+    "creditsBefore": 20,
+    "creditsAfter": 18,
+    "creditsUsed": 2,
+    "error": null,
+    "items": [
+      {
+        "productId": "harbour-wool-coat",
+        "status": "success",
+        "latencyMs": 18116,
+        "flagged": false
+      },
+      {
+        "productId": "merino-crewneck",
+        "status": "failed",
+        "latencyMs": null,
+        "flagged": false,
+        "message": "The try-on could not be started. No credit was used."
+      },
+      {
+        "productId": "linen-overshirt",
+        "status": "success",
+        "latencyMs": 17515,
+        "flagged": false
+      }
+    ]
+  },
+  {
+    "id": "retry-merino-20261224",
+    "recorded": true,
+    "giftId": "recorded-2",
+    "mode": "live",
+    "startedAt": "2026-12-24T12:31:39.000Z",
+    "uploadMs": null,
+    "totalMs": 21034,
+    "creditsBefore": 18,
+    "creditsAfter": 17,
+    "creditsUsed": 1,
+    "error": null,
+    "items": [
+      {
+        "productId": "merino-crewneck",
+        "status": "success",
+        "latencyMs": 20829,
+        "flagged": false,
+        "retried": true
+      }
+    ]
+  }
+]

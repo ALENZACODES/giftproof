@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giftproof: send a gift</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Giftproof</a>
+  <nav class="top"><a href="/">Send a gift</a><a href="/report">Fitting room report</a></nav>
+</header>
+<main>
+  <h1>Send a gift they have already tried on</h1>
+  <p class="tagline">Pick 3 items and write a note for each. They try all three on in a private fitting room, say yes or no, and one item they said yes to arrives as a surprise.</p>
+  <div class="layout">
+    <section>
+      <h2>Choose 3 of 6</h2>
+      <div id="grid" class="grid three"></div>
+    </section>
+    <aside class="panel">
+      <h2>Your gift</h2>
+      <p id="count" class="muted">0 of 3 picked</p>
+      <div id="picked"></div>
+      <label class="small muted" for="buyerName">Your name (optional)</label>
+      <input type="text" id="buyerName" maxlength="60" placeholder="From">
+      <label class="small muted" for="recipientName">Their name (optional)</label>
+      <input type="text" id="recipientName" maxlength="60" placeholder="To">
+      <p class="small muted" style="margin-top:14px">Fitting room mode</p>
+      <label class="check"><input type="radio" name="mode" value="demo" checked> <span><strong>Demo replay</strong><br><span class="small muted">Replays saved results from an earlier live run. Uses no credits.</span></span></label>
+      <label class="check"><input type="radio" name="mode" value="live"> <span><strong>Live try-on</strong><br><span class="small muted">Calls the try-on service. Uses 3 credits.</span></span></label>
+      <p id="modeNote" class="small muted"></p>
+      <button id="create" disabled style="width:100%;margin-top:8px">Send private fitting room link</button>
+      <p id="err" class="small" style="color:#990000"></p>
+    </aside>
+  </div>
+</main>
+<script src="/buyer-new.js"></script>
+<footer>Giftproof. Three possibilities. Two yeses. One surprise. Try-on previews are generated images, and the real fit may differ.</footer>
+</body>
+</html>

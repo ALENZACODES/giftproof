@@ -1,0 +1,15 @@
+{
+  "name": "giftproof",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Giftproof: the private fitting room. A gift try-on flow built on the Clothsy try-on API.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

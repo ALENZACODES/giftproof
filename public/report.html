@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giftproof: fitting room report</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Giftproof</a>
+  <nav class="top"><a href="/">Send a gift</a><a href="/report">Fitting room report</a></nav>
+</header>
+<main>
+  <h1>Fitting room report</h1>
+  <p class="tagline">Measured results from the try-on runs on this server. Latency is timed on the server from starting each try-on until its result is ready.</p>
+  <div id="stats" class="stats"></div>
+  <h2>Try-on latency</h2>
+  <p class="small muted">Solid bars are live try-ons. Lighter bars are demo replays, which repeat the saved timings. The red line marks 30 seconds.</p>
+  <div id="bars" class="bars"></div>
+  <h2>Credits</h2>
+  <div id="credits"></div>
+  <h2 style="margin-top:24px">Runs</h2>
+  <div id="runs"></div>
+</main>
+<script src="/report.js"></script>
+<footer>Giftproof. Three possibilities. Two yeses. One surprise. Try-on previews are generated images, and the real fit may differ.</footer>
+</body>
+</html>

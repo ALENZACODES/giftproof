@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giftproof: your gift</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Giftproof</a>
+  <nav class="top"><a href="/">Send a gift</a><a href="/report">Fitting room report</a></nav>
+</header>
+<main>
+  <h1>Your gift</h1>
+  <p class="tagline">You will only see whether the gift is ready. Their photo, previews, sizes and answers stay private to them.</p>
+  <div id="mode"></div>
+  <div class="layout">
+    <section>
+      <h2>Status</h2>
+      <div class="notice" id="status">Loading...</div>
+      <h2 style="margin-top:24px">Share this private link</h2>
+      <div class="linkbox"><input type="text" id="link" readonly><button class="secondary" id="copy">Copy</button><a class="btn secondary" id="open" target="_blank" rel="noopener">Open</a></div>
+      <p class="small muted">Anyone with this link can open the fitting room, so send it only to the recipient.</p>
+      <div id="reveal"></div>
+    </section>
+    <aside class="panel"><h2>The 3 picks</h2><div id="picks"></div></aside>
+  </div>
+</main>
+<script src="/buyer.js"></script>
+<footer>Giftproof. Three possibilities. Two yeses. One surprise. Try-on previews are generated images, and the real fit may differ.</footer>
+</body>
+</html>
