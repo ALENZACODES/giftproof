@@ -17,7 +17,7 @@ async function api(path, opts) {
 }
 
 function setSteps(status) {
-  const order = { invited: "consent", consented: "photo", failed: "photo", rendering: "rendering", review: "review", short: "review", sealed: "reveal", revealed: "reveal" };
+  const order = { invited: "consent", consented: "photo", failed: "photo", rendering: "rendering", review: "review", short: "review", sealed: "reveal", ordered: "reveal", revealed: "reveal" };
   const keys = ["consent", "photo", "rendering", "review", "reveal"];
   const cur = keys.indexOf(order[status] || "consent");
   document.querySelectorAll("#steps li").forEach((li, i) => li.classList.toggle("on", i <= cur));
@@ -31,6 +31,7 @@ function modeBadge(v) {
 
 async function load() {
   const r = await api("");
+  if (r.status === 403 && r.data.claimed) return drawClaimed();
   if (!r.ok) { app.innerHTML = '<div class="notice warn">This link is not valid.</div>'; return; }
   view = r.data;
   modeBadge(view);
@@ -44,8 +45,15 @@ function draw() {
   if (view.status === "consented" || view.status === "failed") return drawPhoto();
   if (view.status === "rendering") return drawRendering();
   if (view.status === "review" || view.status === "short") return drawReview();
-  if (view.status === "sealed") return drawSealed();
+  if (view.status === "sealed" || view.status === "ordered") return drawSealed();
   if (view.status === "revealed") return drawReveal();
+}
+
+function drawClaimed() {
+  clearInterval(poll); poll = null;
+  $("#steps").classList.add("hidden");
+  $("#mode").innerHTML = "";
+  app.innerHTML = '<div class="notice warn"><strong>This fitting room is already claimed.</strong> It was opened and agreed to in another browser, so it stays private to that browser.</div>';
 }
 
 function drawConsent() {
@@ -112,33 +120,50 @@ async function handlePhoto(blob) {
 
 function drawRendering() {
   if (!renderStart) renderStart = Date.now();
-  app.innerHTML = '<h2>Making your three previews</h2><p class="muted">All three run at the same time.</p><div class="grid three" id="prog"></div>';
+  app.innerHTML = '<h2>' + (view.swapInProgress ? "Trying on your swap" : "Making your three previews") + '</h2><p class="muted">Each preview appears as soon as it is ready. <span class="elapsed" id="elapsed"></span></p><div class="grid three" id="prog"></div>';
+  const showElapsed = () => {
+    const el = $("#elapsed");
+    if (!el) return;
+    const started = view.runStartedAt && !view.swapInProgress ? Date.parse(view.runStartedAt) : renderStart;
+    el.textContent = "Elapsed " + Math.max(0, Math.floor((Date.now() - started) / 1000)) + " s";
+  };
   const tick = async () => {
     const r = await api("");
+    if (r.status === 403 && r.data.claimed) return drawClaimed();
     if (!r.ok) return;
     view = r.data;
-    if (view.status !== "rendering") { draw(); return; }
+    if (view.status !== "rendering") { clearInterval(clock); draw(); return; }
     const prog = view.progress || [];
     const el = $("#prog");
     if (!el) return;
-    el.innerHTML = prog.map((p) => '<div class="card"><div class="body" style="text-align:center">' +
-      (p.status === "pending" ? '<div class="spinner"></div>' : '<p style="font-size:28px;margin:20px 0;color:#011F5B">' + (p.status === "success" ? "&#10003;" : "!") + '</p>') +
-      '<h3>' + esc(p.name) + '</h3><p class="small muted">' + (p.status === "pending" ? "Working" : p.status === "success" ? "Ready" : "Did not finish") + '</p></div></div>').join("");
+    el.innerHTML = prog.map((p) => {
+      if (p.preview) {
+        return '<div class="card"><div class="preview-wrap"><img class="pic" src="' + p.preview + '" alt="Preview of the ' + esc(p.name) + '"><span class="caption">Ready' + (p.latencyMs != null ? " &middot; " + secs(p.latencyMs) : "") + '</span></div><div class="body"><h3>' + esc(p.name) + '</h3></div></div>';
+      }
+      return '<div class="card"><div class="pic" style="display:flex;align-items:center;justify-content:center;background:#F4F5F7">' +
+        (p.status === "pending" ? '<div class="spinner"></div>' : '<p style="font-size:28px;margin:20px 0;color:#011F5B">!</p>') +
+        '</div><div class="body"><h3>' + esc(p.name) + '</h3><p class="small muted">' + (p.status === "pending" ? "Working" : "Did not finish") + '</p></div></div>';
+    }).join("");
+    showElapsed();
   };
   tick();
   poll = setInterval(tick, 1500);
-  const t = setInterval(() => { if (view.status !== "rendering") clearInterval(t); }, 1000);
+  const clock = setInterval(() => { if (view.status !== "rendering" || !$("#elapsed")) { clearInterval(clock); return; } showElapsed(); }, 500);
 }
 
 function drawReview() {
   const short = view.status === "short";
-  app.innerHTML = (short ? '<div class="notice warn"><strong>' + view.yesCount + ' of 3 got a yes.</strong> Two yeses are needed before a gift can be sealed. You can change your answers, or ask for a different set or a gift card.</div>' : "") +
+  app.innerHTML = (short ? '<div class="notice warn"><strong>' + view.yesCount + ' of 3 got a yes.</strong> Two yeses are needed before a gift can be sealed. You can change your answers' + ((view.swapsUsed || 0) < 1 ? ", or swap one item you did not say yes to for another item from the store." : ". This fitting room has used its one swap.") + '</div>' : "") +
     '<h2>Would you wear these?</h2><p class="muted">Answer for each preview and pick a size for the ones you like. Two yeses are needed.</p>' +
     '<div class="grid three" id="cards"></div>' +
-    '<p style="margin-top:18px"><button id="submit">Send my answers</button> <span id="yes" class="muted"></span></p><p id="err" class="small" style="color:#990000"></p>';
+    '<p style="margin-top:18px"><button id="submit">Send my answers</button> <span id="yes" class="muted"></span></p><p id="err" class="small" style="color:#990000"></p>' +
+    sizeChartHtml() + (short && (view.swapsUsed || 0) < 1 ? swapHtml() : "");
+  bindSwap();
   $("#cards").innerHTML = view.items.map((it) => {
     const d = draft[it.productId] || (draft[it.productId] = { verdict: it.verdict, size: it.size });
-    const img = it.preview
+    const img = it.preview && it.previewKind === "product"
+      ? '<div class="preview-wrap"><img class="pic" src="' + it.preview + '" alt="Product photo of the ' + esc(it.name) + '"><span class="caption">Product photo, no saved try-on for this item in the replay</span></div>'
+      : it.preview
       ? '<div class="preview-wrap"><img class="pic" src="' + it.preview + '" alt="Generated preview of you wearing the ' + esc(it.name) + '"><span class="caption">Generated preview' + (it.latencyMs != null ? " &middot; " + secs(it.latencyMs) : "") + (view.mode === "demo" ? " &middot; replay" : "") + '</span></div>'
       : '<div class="pic" style="display:flex;align-items:center;justify-content:center;background:#F4F5F7"><span class="muted">No preview: ' + esc(it.message || "") + '</span></div>';
     return '<article class="card" data-id="' + it.productId + '">' + img + '<div class="body"><h3>' + esc(it.name) + '</h3>' +
@@ -167,14 +192,61 @@ function drawReview() {
   });
 }
 
+function sizeChartHtml() {
+  const c = view.sizeChart;
+  if (!c) return "";
+  return '<details class="sizechart"><summary>Size chart (chest, cm)</summary><table><thead><tr><th>Size</th><th>Chest</th></tr></thead><tbody>' +
+    c.rows.map((r) => "<tr><td>" + esc(r.size) + "</td><td>" + esc(r.chestCm) + "</td></tr>").join("") +
+    '</tbody></table><p class="small muted">Body measurements from the <a href="' + esc(c.sourceUrl) + '" target="_blank" rel="noopener">' + esc(c.source) + '</a>. Sizes vary between brands.</p></details>';
+}
+
+let swapOut = null;
+function swapHtml() {
+  const outs = view.items.filter((it) => (view.swappable || []).includes(it.productId));
+  return '<div class="swapbox"><h2>Swap one item</h2><p class="muted">Pick one item you did not say yes to, then pick a replacement from the store. Each fitting room gets one swap.</p>' +
+    '<p class="small muted">Swap out</p><div class="verdicts" id="swapOut">' + outs.map((it) => '<button class="secondary" data-id="' + it.productId + '">' + esc(it.name) + '</button>').join("") + '</div>' +
+    '<p class="small muted" style="margin-top:12px">Replace it with</p><div class="swapgrid" id="swapIn">' + (view.swapChoices || []).map((c) =>
+      '<article class="card" data-id="' + c.id + '"><img src="' + c.image + '" alt="' + esc(c.name) + '"><div class="body"><h3>' + esc(c.name) + '</h3>' +
+      (c.previewAvailable ? "" : '<p class="small muted">Shown as the product photo in the demo replay</p>') + '</div></article>').join("") + '</div>' +
+    '<p id="swapErr" class="small" style="color:#990000"></p></div>';
+}
+function bindSwap() {
+  const out = $("#swapOut");
+  if (!out) return;
+  out.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    swapOut = b.dataset.id;
+    out.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  $("#swapIn").querySelectorAll(".card").forEach((c) => c.addEventListener("click", async () => {
+    if (!swapOut) { $("#swapErr").textContent = "Choose which item to swap out first."; return; }
+    const r = await api("/swap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ replaceProductId: swapOut, newProductId: c.dataset.id }) });
+    if (!r.ok) { $("#swapErr").textContent = r.data.error; return; }
+    swapOut = null;
+    renderStart = Date.now();
+    view.status = "rendering";
+    view.swapInProgress = true;
+    draw();
+  }));
+}
+
 function drawSealed() {
-  app.innerHTML = '<div class="notice"><strong>' + view.yesCount + ' of 3 got a yes.</strong> One of them has been picked and sealed. Neither you nor the sender knows which until you open the box.</div>' +
+  const waiting = view.status === "sealed";
+  app.innerHTML = '<div class="notice" id="sealedNote"><strong>' + view.yesCount + ' of 3 got a yes.</strong> One of them has been picked and sealed. Neither you nor the sender knows which until you open the box.' +
+    (waiting ? " The box opens once the sender places the sealed order." : "") + '</div>' +
     '<div class="stage"><div class="box" id="box"><div class="base"></div><img class="gift" id="gift" alt=""><div class="lid"></div></div>' +
-    '<p style="margin-top:24px"><button id="open">Open the gift</button></p><div class="reveal-text" id="rt"></div></div>';
+    '<p style="margin-top:24px">' + (waiting ? '<span class="muted">Waiting for the sealed order...</span>' : '<button id="open">Open the gift</button>') + '</p><div class="reveal-text" id="rt"></div></div>';
+  if (waiting) {
+    poll = setInterval(async () => {
+      const r = await api("");
+      if (!r.ok || r.data.status === view.status) return;
+      view = r.data; draw();
+    }, 2000);
+    return;
+  }
   $("#open").addEventListener("click", async () => {
     $("#open").disabled = true;
     const r = await api("/reveal", { method: "POST" });
-    if (!r.ok) return;
+    if (!r.ok) { $("#open").disabled = false; return; }
     view = r.data;
     playReveal();
   });
@@ -182,6 +254,8 @@ function drawSealed() {
 
 function playReveal() {
   setSteps("revealed");
+  const note = $("#sealedNote");
+  if (note) note.remove();
   const rv = view.reveal;
   if (!$("#box")) drawSealedShell();
   $("#gift").src = rv.preview || rv.productImage;

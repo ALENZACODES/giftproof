@@ -58,14 +58,20 @@ function startMock({ credits = 20, failStartOnce = new Set(), rejectPhoto = fals
 async function startApp(mock, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "giftproof-test-"));
   const clothsy = createClothsy({ apiKey: "test-key-123", base: mock.base, pollMs: 30 });
-  const app = createApp({ dataDir, clothsy });
+  const app = createApp({ dataDir, clothsy, livePasscode: "test-pass", demoTimeScale: 0 });
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + app.server.address().port;
   return { app, base, dataDir };
 }
 
-async function j(base, p, opts) {
-  const res = await fetch(base + p, opts);
+const jars = new Map();
+async function j(base, p, opts = {}) {
+  const jar = opts.jar === undefined ? "main" : opts.jar;
+  const headers = { ...(opts.headers || {}) };
+  if (jar && jars.get(jar)) headers.Cookie = jars.get(jar);
+  const res = await fetch(base + p, { ...opts, headers });
+  const sc = res.headers.get("set-cookie");
+  if (jar && sc) jars.set(jar, sc.split(";")[0]);
   const text = await res.text();
   let body = null;
   try { body = JSON.parse(text); } catch { body = text; }
@@ -74,7 +80,8 @@ async function j(base, p, opts) {
 const post = (obj) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) });
 
 async function newGift(base, mode = "live", picks = PICKS) {
-  const r = await j(base, "/api/gifts", post({ picks: picks.map((p) => ({ productId: p, note: "Note for " + p })), mode }));
+  jars.delete("main");
+  const r = await j(base, "/api/gifts", post({ picks: picks.map((p) => ({ productId: p, note: "Note for " + p })), mode, passcode: "test-pass" }));
   assert.equal(r.status, 201, r.text);
   return { rt: r.body.recipientPath.split("/")[2], bt: r.body.buyerPath.split("/")[2] };
 }
@@ -158,11 +165,11 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
   assert.equal(mock.state.created.length, 3);
   assert.equal(mock.state.uploads, 4);
   assert.ok(mock.state.maxConcurrent >= 2, "try-ons should overlap");
-  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Navy wool overcoat", "Off-white linen overshirt", "Red merino crewneck sweater"].sort());
+  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Grey wool overcoat", "White button-up shirt", "Red crewneck knit sweater"].sort());
   for (const it of v.items) {
     assert.ok(it.preview);
     assert.ok(it.latencyMs >= 0);
-    const img = await fetch(base + it.preview);
+    const img = await fetch(base + it.preview, { headers: { Cookie: jars.get("main") || "" } });
     assert.equal(img.status, 200);
   }
   // previews are not served with the buyer token
@@ -182,7 +189,7 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
 });
 
 test("a try-on that fails to start is retried once", async () => {
-  const mock = await startMock({ failStartOnce: new Set(["Red merino crewneck sweater"]) });
+  const mock = await startMock({ failStartOnce: new Set(["Red crewneck knit sweater"]) });
   const { app, base } = await startApp(mock);
   const { rt } = await newGift(base);
   await consent(base, rt);
@@ -214,6 +221,11 @@ test("two-yes rule: one yes is not enough, two yeses seal one approved item, buy
   assert.equal(b.body.status, "sealed");
   for (const k of ["verdicts", "yesCount", "selected", "photo", "items"]) assert.equal(b.body[k], undefined);
   assert.ok(!b.text.includes("inaccurate"));
+  assert.equal((await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" })).status, 409, "reveal waits for the sealed order");
+  const ord = await j(base, "/api/buyer/" + bt + "/order", { method: "POST" });
+  assert.equal(ord.status, 200);
+  assert.equal(ord.body.status, "ordered");
+  assert.equal(ord.body.reveal, undefined);
   const rv = await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" });
   assert.equal(rv.body.status, "revealed");
   assert.ok(["harbour-wool-coat", "merino-crewneck"].includes(rv.body.reveal.productId), "only an approved item can be picked");
@@ -236,6 +248,9 @@ test("the sealed pick only ever comes from approved items", async () => {
     await j(base, "/api/fit/" + rt + "/photo", { method: "POST", body: SAMPLE });
     await waitDone(base, rt);
     await verdicts(base, rt, [["no", null], ["wear", "S"], ["wear", "S"]]);
+    assert.equal((await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" })).status, 409, "reveal waits for the sealed order");
+    const bt = Object.values(app.store().gifts).find((g) => g.recipientToken === rt).buyerToken;
+    assert.equal((await j(base, "/api/buyer/" + bt + "/order", { method: "POST" })).status, 200);
     const rv = await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" });
     seen.add(rv.body.reveal.productId);
   }
@@ -261,8 +276,8 @@ test("demo replay returns the saved results and uses no credits", async () => {
   assert.equal(mock.state.created.length, 0);
   assert.equal(mock.state.uploads, 0);
   const report = await j(base, "/api/report");
-  const demo = report.body.runs.find((r) => r.mode === "demo");
-  assert.equal(demo.creditsUsed, 0);
+  assert.ok(report.body.runs.every((r) => r.mode === "live"), "report lists live runs only");
+  assert.ok(report.body.demoReplayList.length >= 1);
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
 
@@ -275,5 +290,87 @@ test("live run is refused when too few credits are left", async () => {
   const v = await waitDone(base, rt);
   assert.equal(v.status, "failed");
   assert.equal(mock.state.created.length, 0);
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("live mode needs the passcode", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const picks = PICKS.map((p) => ({ productId: p }));
+  assert.equal((await j(base, "/api/gifts", post({ picks, mode: "live" }))).status, 403);
+  assert.equal((await j(base, "/api/gifts", post({ picks, mode: "live", passcode: "wrong" }))).status, 403);
+  assert.equal((await j(base, "/api/gifts", post({ picks, mode: "live", passcode: "test-pass" }))).status, 201);
+  assert.equal((await j(base, "/api/gifts", post({ picks, mode: "demo" }))).status, 201);
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("the recipient link is claimed by the first browser that consents", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const { rt } = await newGift(base, "demo");
+  const c = await j(base, "/api/fit/" + rt + "/consent", { ...post({ adult: true, consent: true }), jar: "recipient" });
+  assert.equal(c.status, 200);
+  const other = await j(base, "/api/fit/" + rt, { jar: "buyer" });
+  assert.equal(other.status, 403);
+  assert.equal(other.body.claimed, true);
+  const again = await j(base, "/api/fit/" + rt + "/consent", { ...post({ adult: true, consent: true }), jar: "buyer" });
+  assert.equal(again.status, 403);
+  assert.equal((await j(base, "/api/fit/" + rt, { jar: "recipient" })).status, 200);
+  await j(base, "/api/fit/" + rt + "/photo", { method: "POST", body: SAMPLE, jar: "recipient" });
+  const v = await waitDoneCookie(base, rt);
+  assert.equal(v.status, "review");
+  const preview = v.items.find((i) => i.preview).preview;
+  assert.equal((await fetch(base + preview)).status, 403);
+  assert.equal((await fetch(base + preview, { headers: { Cookie: jars.get("recipient") } })).status, 200);
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+async function waitDoneCookie(base, rt) {
+  for (let i = 0; i < 200; i++) {
+    const v = (await j(base, "/api/fit/" + rt, { jar: "recipient" })).body;
+    if (v.status !== "rendering") return v;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error("timed out");
+}
+
+test("fewer than two yeses can swap one item once", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const { rt } = await newGift(base, "demo");
+  await consent(base, rt);
+  await j(base, "/api/fit/" + rt + "/photo", { method: "POST", body: SAMPLE });
+  await waitDone(base, rt);
+  const one = await verdicts(base, rt, [["wear", "M"], ["no", null], ["no", null]]);
+  assert.equal(one.body.status, "short");
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "harbour-wool-coat", newProductId: "cedar-hoodie" }))).status, 400, "cannot swap out a yes");
+  const sw = await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "merino-crewneck", newProductId: "cedar-hoodie" }));
+  assert.equal(sw.status, 202);
+  const v = await waitDone(base, rt);
+  assert.equal(v.status, "review");
+  const ids = v.items.map((i) => i.productId);
+  assert.deepEqual(ids, ["harbour-wool-coat", "cedar-hoodie", "linen-overshirt"]);
+  const swapped = v.items.find((i) => i.productId === "cedar-hoodie");
+  assert.equal(swapped.previewKind, "product");
+  assert.ok(swapped.preview);
+  assert.equal((await fetch(base + swapped.preview, { headers: { Cookie: jars.get("main") || "" } })).status, 200);
+  const two = await j(base, "/api/fit/" + rt + "/verdicts", post({ items: [
+    { productId: "harbour-wool-coat", verdict: "wear", size: "M" },
+    { productId: "cedar-hoodie", verdict: "wear", size: "L" },
+    { productId: "linen-overshirt", verdict: "no" },
+  ] }));
+  assert.equal(two.body.status, "sealed");
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "linen-overshirt", newProductId: "oxford-shirt" }))).status, 409);
+  assert.equal(mock.state.created.length, 0);
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("the public report does not include recipient verdicts", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const report = await j(base, "/api/report");
+  assert.ok(!report.text.includes('"verdict"'));
+  const products = await j(base, "/api/products");
+  assert.equal(products.body.sizeChart.rows.length, 6);
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });

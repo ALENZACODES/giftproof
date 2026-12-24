@@ -1,12 +1,12 @@
 // Giftproof server. Node 20+ with no runtime dependencies.
 import http from "node:http";
-import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRODUCTS, SIZES, productById } from "./products.js";
+import { PRODUCTS, SIZES, SIZE_CHART, productById } from "./products.js";
 import { createClothsy, ClothsyError } from "./clothsy.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,13 +14,28 @@ const PUBLIC = path.join(ROOT, "public");
 const DEMO = path.join(ROOT, "demo-cache");
 const MAX_BODY = 6 * 1024 * 1024;
 const LIVE_CREDIT_FLOOR = Number(process.env.LIVE_CREDIT_FLOOR ?? 3);
-const DEMO_TIME_SCALE = Number(process.env.DEMO_TIME_SCALE ?? 1);
 const MAX_RUN_RETRIES = Number(process.env.MAX_RUN_RETRIES ?? 1);
 const IMAGE_TTL_MS = 24 * 60 * 60 * 1000;
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
 
 const token = () => randomBytes(18).toString("base64url");
+
+function readCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+const claimCookieName = (g) => "gp_claim_" + g.id.replace(/-/g, "");
+function sameSecret(a, b) {
+  if (!a || !b) return false;
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 function runPhotoCheck(file) {
   return new Promise((resolve) => {
@@ -68,6 +83,8 @@ function median(nums) {
 export function createApp(options = {}) {
   const dataDir = options.dataDir || process.env.DATA_DIR || path.join(ROOT, "data");
   const clothsy = options.clothsy || createClothsy();
+  const livePasscode = options.livePasscode ?? process.env.LIVE_PASSCODE ?? "";
+  const demoTimeScale = () => Number(options.demoTimeScale ?? process.env.DEMO_TIME_SCALE ?? 1);
   const storeFile = path.join(dataDir, "store.json");
   const resultsDir = path.join(dataDir, "results");
   const uploadsDir = path.join(dataDir, "uploads");
@@ -107,6 +124,15 @@ export function createApp(options = {}) {
     return Object.values(store.gifts).find((g) => g.buyerToken === t) || null;
   }
 
+  // The recipient link belongs to the first browser that consents. Other browsers get "already claimed".
+  function isClaimHolder(req, g) {
+    if (!g.claimSecret) return true;
+    return sameSecret(readCookies(req)[claimCookieName(g)], g.claimSecret);
+  }
+  function claimedResponse(res) {
+    return send(res, 403, { error: "This fitting room was already claimed by another browser.", claimed: true });
+  }
+
   function logEvent(g, text) {
     g.events.push({ at: new Date().toISOString(), text });
   }
@@ -144,7 +170,7 @@ export function createApp(options = {}) {
       await Promise.all(run.items.map(async (item, i) => {
         const saved = manifest.items.find((m) => m.productId === item.productId);
         if (!saved) { item.status = "failed"; item.message = "No saved result for this item."; return; }
-        const wait = Math.min(saved.latencyMs || 1000, 60000) * DEMO_TIME_SCALE;
+        const wait = Math.min(saved.latencyMs || 1000, 60000) * demoTimeScale();
         await new Promise((r) => setTimeout(r, wait));
         const ext = path.extname(saved.file) || ".jpg";
         const dest = path.join(resultsDir, `${g.id}-${item.productId}${ext}`);
@@ -237,9 +263,76 @@ export function createApp(options = {}) {
     save();
   }
 
+  // Replaces one item and runs a single try-on for it. The other two results stay as they are.
+  async function swapRun(g, replaceId, newId) {
+    const run = store.runs.find((r) => r.id === g.runId);
+    const item = run.items.find((i) => i.productId === replaceId);
+    item.productId = newId;
+    item.status = "pending";
+    item.latencyMs = null;
+    item.flagged = false;
+    item.file = null;
+    item.swapped = true;
+    item.message = null;
+    item.productPhoto = false;
+    save();
+    const manifest = g.mode === "demo" ? demoManifest() : null;
+    const saved = manifest && manifest.items.find((mi) => mi.productId === newId);
+    if (g.mode === "demo" && saved) {
+      const wait = Math.min(saved.latencyMs || 1000, 60000) * demoTimeScale();
+      await new Promise((r) => setTimeout(r, wait));
+      const ext = path.extname(saved.file) || ".jpg";
+      const dest = path.join(resultsDir, g.id + "-" + newId + ext);
+      fs.copyFileSync(path.join(DEMO, saved.file), dest);
+      item.status = "success";
+      item.latencyMs = saved.latencyMs;
+      item.file = path.basename(dest);
+      item.contentType = MIME[ext] || "image/jpeg";
+    } else if (g.mode === "demo") {
+      // The replay only has saved try-ons for the three recorded items, so the new item is shown as its product photo.
+      item.status = "success";
+      item.productPhoto = true;
+      item.file = null;
+      item.latencyMs = null;
+    } else {
+      try {
+        const acct = await clothsy.account();
+        if (acct.credits < 1 + LIVE_CREDIT_FLOOR) throw new ClothsyError("Not enough free try-on credits are left for a live swap.", "CREDIT_FLOOR", 402);
+        const photoBytes = await fsp.readFile(path.join(uploadsDir, g.id + ".jpg"));
+        const up = await clothsy.uploadImage(photoBytes, "image/jpeg", "recipient.jpg");
+        const product = productById(newId);
+        const bytes = await fsp.readFile(path.join(PUBLIC, "garments", newId + ".jpg"));
+        const gu = await clothsy.uploadImage(bytes, "image/jpeg", newId + ".jpg");
+        const r = await clothsy.runTryon({ personImageId: up.id, garmentImageId: gu.id, title: product.title, idempotencyKey: run.id + "-swap-" + newId });
+        item.latencyMs = r.latencyMs;
+        if (r.status === "success") {
+          const dl = await clothsy.download(r.resultUrl);
+          const ext = dl.contentType.includes("png") ? ".png" : ".jpg";
+          const dest = path.join(resultsDir, g.id + "-" + newId + ext);
+          await fsp.writeFile(dest, dl.bytes);
+          item.status = "success";
+          item.file = path.basename(dest);
+          item.contentType = dl.contentType;
+          run.creditsUsed = (run.creditsUsed || 0) + 1;
+        } else {
+          item.status = "failed";
+          item.message = r.message;
+        }
+      } catch (err) {
+        item.status = "failed";
+        item.message = err instanceof ClothsyError ? err.message : "The try-on failed.";
+      }
+    }
+    item.finishedAt = new Date().toISOString();
+    g.swapInProgress = false;
+    g.status = "review";
+    logEvent(g, "Swap finished. The recipient reviews the new item.");
+    save();
+  }
+
   function recipientView(g) {
     const run = store.runs.find((r) => r.id === g.runId) || null;
-    const showItems = ["review", "short", "sealed", "revealed"].includes(g.status);
+    const showItems = ["review", "short", "sealed", "ordered", "revealed"].includes(g.status);
     const view = {
       status: g.status,
       mode: g.mode,
@@ -250,7 +343,15 @@ export function createApp(options = {}) {
       runError: run && run.error ? run.error : null,
     };
     if (g.status === "rendering" && run) {
-      view.progress = run.items.map((i) => ({ productId: i.productId, name: productById(i.productId).name, status: i.status }));
+      view.progress = run.items.map((i) => ({
+        productId: i.productId,
+        name: productById(i.productId).name,
+        status: i.status,
+        preview: i.status === "success" && (i.file || i.productPhoto) ? `/media/${g.recipientToken}/${i.productId}` : null,
+        latencyMs: i.latencyMs,
+      }));
+      view.runStartedAt = run.startedAt;
+      view.swapInProgress = Boolean(g.swapInProgress);
     }
     if (showItems) {
       view.items = g.picks.map((p) => {
@@ -261,7 +362,9 @@ export function createApp(options = {}) {
           name: product.name,
           kind: product.kind,
           productImage: product.image,
-          preview: r && r.status === "success" ? `/media/${g.recipientToken}/${p.productId}` : null,
+          preview: r && r.status === "success" && (r.file || r.productPhoto) ? `/media/${g.recipientToken}/${p.productId}` : null,
+          previewKind: r && r.productPhoto ? "product" : "tryon",
+          swapped: Boolean(p.swapped),
           latencyMs: r ? r.latencyMs : null,
           message: r && r.status !== "success" ? r.message || "No preview" : null,
           verdict: g.verdicts?.[p.productId]?.verdict || null,
@@ -271,7 +374,19 @@ export function createApp(options = {}) {
       view.sizes = SIZES;
     }
     if (g.status === "short") view.yesCount = g.yesCount;
-    if (g.status === "sealed" || g.status === "revealed") {
+    view.swapsUsed = g.swapsUsed || 0;
+    view.ordered = Boolean(g.ordered);
+    if (g.status === "short") {
+      const current = new Set(g.picks.map((x) => x.productId));
+      const manifest = g.mode === "demo" ? demoManifest() : null;
+      view.swapChoices = PRODUCTS.filter((x) => !current.has(x.id)).map((x) => ({
+        id: x.id, name: x.name, image: x.image,
+        previewAvailable: g.mode === "live" || Boolean(manifest && manifest.items.some((mi) => mi.productId === x.id)),
+      }));
+      view.swappable = g.picks.filter((x) => g.verdicts?.[x.productId]?.verdict !== "wear").map((x) => x.productId);
+    }
+    if (showItems) view.sizeChart = SIZE_CHART;
+    if (["sealed", "ordered", "revealed"].includes(g.status)) {
       view.yesCount = g.yesCount;
     }
     if (g.status === "revealed") {
@@ -290,6 +405,7 @@ export function createApp(options = {}) {
       short: "Not ready: fewer than two yeses so far",
       failed: "The fitting room could not finish",
       sealed: "Ready: two or more yeses. The gift is sealed.",
+      ordered: "Sealed order placed. Waiting for the recipient to open the gift.",
       revealed: "The gift has been opened",
     };
     const view = {
@@ -302,6 +418,9 @@ export function createApp(options = {}) {
       recipientPath: `/r/${g.recipientToken}`,
       createdAt: g.createdAt,
     };
+    view.ordered = Boolean(g.ordered);
+    view.canOrder = g.status === "sealed";
+    view.swapsUsed = g.swapsUsed || 0;
     if (g.status === "revealed") {
       const p = productById(g.selected);
       view.reveal = { productId: p.id, name: p.name, productImage: p.image };
@@ -328,9 +447,9 @@ export function createApp(options = {}) {
         latencyMs: i.latencyMs,
         flagged: Boolean(i.flagged),
         retried: Boolean(i.retried),
-        recorded: Boolean(r.recorded),
-        verdict: store.gifts[r.giftId]?.verdicts?.[i.productId]?.verdict || null,
       })),
+      recorded: Boolean(r.recorded),
+      itemCount: r.items.length,
     }));
     const live = runs.filter((r) => r.mode === "live");
     const liveLat = live.flatMap((r) => r.items.filter((i) => i.status === "success" && i.latencyMs != null).map((i) => i.latencyMs));
@@ -351,7 +470,8 @@ export function createApp(options = {}) {
         retried: liveItems.filter((i) => i.retried).length,
         creditsUsedLive: live.reduce((a, r) => a + (r.creditsUsed || 0), 0),
       },
-      runs: runs.reverse(),
+      runs: live.reverse(),
+      demoReplayList: runs.filter((r) => r.mode !== "live").map((r) => ({ runId: r.runId, startedAt: r.startedAt, totalMs: r.totalMs })).reverse(),
     };
   }
 
@@ -400,10 +520,10 @@ export function createApp(options = {}) {
     const p = url.pathname;
     const m = req.method;
 
-    if (p === "/api/products" && m === "GET") return send(res, 200, { products: PRODUCTS, sizes: SIZES });
+    if (p === "/api/products" && m === "GET") return send(res, 200, { products: PRODUCTS, sizes: SIZES, sizeChart: SIZE_CHART });
     if (p === "/api/config" && m === "GET") {
       const manifest = demoManifest();
-      return send(res, 200, { liveAvailable: clothsy.configured, demoAvailable: Boolean(manifest), demoItems: manifest ? manifest.items.map((i) => i.productId) : [] });
+      return send(res, 200, { liveAvailable: clothsy.configured, liveNeedsPasscode: true, demoAvailable: Boolean(manifest), demoItems: manifest ? manifest.items.map((i) => i.productId) : [] });
     }
 
     if (p === "/api/gifts" && m === "POST") {
@@ -414,6 +534,10 @@ export function createApp(options = {}) {
       if (new Set(ids).size !== 3 || ids.some((id) => !productById(id))) return fail(res, 400, "Pick 3 different items from the store.");
       const mode = body.mode === "live" ? "live" : "demo";
       if (mode === "live" && !clothsy.configured) return fail(res, 400, "Live try-on is not configured on this server.");
+      if (mode === "live") {
+        if (!livePasscode) return fail(res, 403, "Live try-on is switched off on this server. Use the demo replay.");
+        if (!sameSecret(String(body.passcode || ""), livePasscode)) return fail(res, 403, "The live try-on passcode is missing or wrong.");
+      }
       if (mode === "demo") {
         const manifest = demoManifest();
         if (!manifest) return fail(res, 400, "No saved demo results are available.");
@@ -442,6 +566,18 @@ export function createApp(options = {}) {
     }
 
     let mm;
+    if ((mm = p.match(/^\/api\/buyer\/([A-Za-z0-9_-]+)\/order$/)) && m === "POST") {
+      const g = findByBuyer(mm[1]);
+      if (!g) return fail(res, 404, "Gift not found.");
+      if (g.ordered) return send(res, 200, buyerView(g));
+      if (g.status !== "sealed") return fail(res, 409, "The gift is not ready for a sealed order yet.");
+      g.ordered = true;
+      g.orderedAt = new Date().toISOString();
+      g.status = "ordered";
+      logEvent(g, "Buyer placed the sealed order.");
+      save();
+      return send(res, 200, buyerView(g));
+    }
     if ((mm = p.match(/^\/api\/buyer\/([A-Za-z0-9_-]+)$/)) && m === "GET") {
       const g = findByBuyer(mm[1]);
       if (!g) return fail(res, 404, "Gift not found.");
@@ -451,6 +587,7 @@ export function createApp(options = {}) {
     if ((mm = p.match(/^\/api\/fit\/([A-Za-z0-9_-]+)$/)) && m === "GET") {
       const g = findByRecipient(mm[1]);
       if (!g) return fail(res, 404, "This link is not valid.");
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
       return send(res, 200, recipientView(g));
     }
 
@@ -459,19 +596,27 @@ export function createApp(options = {}) {
       if (!g) return fail(res, 404, "This link is not valid.");
       const body = await readJson(req);
       if (body.adult !== true || body.consent !== true) return fail(res, 400, "Please confirm you are an adult and agree to the try-on.");
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
+      const headers = {};
+      if (!g.claimSecret) {
+        g.claimSecret = token();
+        headers["Set-Cookie"] = claimCookieName(g) + "=" + g.claimSecret + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400" + (req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "");
+        logEvent(g, "Fitting room claimed by the first browser to consent.");
+      }
       if (g.status === "invited") {
         g.consented = true;
         g.consentedAt = new Date().toISOString();
         g.status = "consented";
         logEvent(g, "Recipient confirmed adult and consented.");
-        save();
       }
-      return send(res, 200, recipientView(g));
+      save();
+      return send(res, 200, recipientView(g), headers);
     }
 
     if ((mm = p.match(/^\/api\/fit\/([A-Za-z0-9_-]+)\/(check|photo)$/)) && m === "POST") {
       const g = findByRecipient(mm[1]);
       if (!g) return fail(res, 404, "This link is not valid.");
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
       if (!g.consented) return fail(res, 403, "Consent is needed before a photo is accepted.");
       if (!["consented", "failed"].includes(g.status)) return fail(res, 409, "A photo has already been used for this fitting room.");
       const buf = await readBody(req);
@@ -501,9 +646,35 @@ export function createApp(options = {}) {
       return send(res, 202, { status: "rendering", check });
     }
 
+    if ((mm = p.match(/^\/api\/fit\/([A-Za-z0-9_-]+)\/swap$/)) && m === "POST") {
+      const g = findByRecipient(mm[1]);
+      if (!g) return fail(res, 404, "This link is not valid.");
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
+      if (g.status !== "short") return fail(res, 409, "A swap is only offered when fewer than two items got a yes.");
+      if ((g.swapsUsed || 0) >= 1) return fail(res, 409, "This fitting room already used its one swap.");
+      const body = await readJson(req);
+      const replaceId = String(body.replaceProductId || "");
+      const newId = String(body.newProductId || "");
+      const pick = g.picks.find((x) => x.productId === replaceId);
+      if (!pick) return fail(res, 400, "Choose one of the current items to swap out.");
+      if (g.verdicts?.[replaceId]?.verdict === "wear") return fail(res, 400, "Keep the item you said yes to. Swap one of the others.");
+      if (!productById(newId) || g.picks.some((x) => x.productId === newId)) return fail(res, 400, "Choose a different item from the store.");
+      g.swapsUsed = (g.swapsUsed || 0) + 1;
+      g.swapHistory = [...(g.swapHistory || []), { replaced: replaceId, added: newId, at: new Date().toISOString() }];
+      pick.productId = newId;
+      pick.swapped = true;
+      g.swapInProgress = true;
+      g.status = "rendering";
+      logEvent(g, "Recipient swapped one item.");
+      save();
+      swapRun(g, replaceId, newId).catch(() => { g.status = "short"; g.swapInProgress = false; save(); });
+      return send(res, 202, { status: "rendering" });
+    }
+
     if ((mm = p.match(/^\/api\/fit\/([A-Za-z0-9_-]+)\/verdicts$/)) && m === "POST") {
       const g = findByRecipient(mm[1]);
       if (!g) return fail(res, 404, "This link is not valid.");
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
       if (!["review", "short"].includes(g.status)) return fail(res, 409, "The previews are not ready for a verdict.");
       const body = await readJson(req);
       const list = Array.isArray(body.items) ? body.items : [];
@@ -539,8 +710,10 @@ export function createApp(options = {}) {
     if ((mm = p.match(/^\/api\/fit\/([A-Za-z0-9_-]+)\/reveal$/)) && m === "POST") {
       const g = findByRecipient(mm[1]);
       if (!g) return fail(res, 404, "This link is not valid.");
-      if (!["sealed", "revealed"].includes(g.status)) return fail(res, 409, "There is no sealed gift to open yet.");
-      if (g.status === "sealed") { g.status = "revealed"; g.revealedAt = new Date().toISOString(); logEvent(g, "Gift opened."); save(); }
+      if (!isClaimHolder(req, g)) return claimedResponse(res);
+      if (!g.ordered) return fail(res, 409, "The sender has not placed the sealed order yet.");
+      if (!["ordered", "revealed"].includes(g.status)) return fail(res, 409, "There is no sealed gift to open yet.");
+      if (g.status === "ordered") { g.status = "revealed"; g.revealedAt = new Date().toISOString(); logEvent(g, "Gift opened."); save(); }
       return send(res, 200, recipientView(g));
     }
 
@@ -548,8 +721,14 @@ export function createApp(options = {}) {
     if ((mm = p.match(/^\/media\/([A-Za-z0-9_-]+)\/([a-z0-9-]+)$/)) && m === "GET") {
       const g = findByRecipient(mm[1]);
       if (!g) return fail(res, 404, "Not found");
+      if (!isClaimHolder(req, g)) return fail(res, 403, "Not found");
       const run = store.runs.find((r) => r.id === g.runId);
       const item = run && run.items.find((i) => i.productId === mm[2]);
+      if (item && item.productPhoto) {
+        const body = await fsp.readFile(path.join(PUBLIC, "garments", item.productId + ".jpg"));
+        res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300" });
+        return res.end(body);
+      }
       if (!item || !item.file) return fail(res, 404, "Not found");
       const body = await fsp.readFile(path.join(resultsDir, item.file));
       res.writeHead(200, { "Content-Type": item.contentType || "image/jpeg", "Cache-Control": "private, max-age=300" });

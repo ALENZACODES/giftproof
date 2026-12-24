@@ -12,11 +12,18 @@
   <nav class="top"><a href="/">Send a gift</a><a href="/report">Fitting room report</a></nav>
 </header>
 <main>
-  <h1>Send a gift they have already tried on</h1>
+  <details class="demo-settings"><summary>Demo settings</summary>
+      <label class="check"><input type="radio" name="mode" value="demo" checked> <span><strong>Demo replay</strong><br><span class="small muted">Replays saved results from an earlier live run. Uses no credits.</span></span></label>
+      <label class="check"><input type="radio" name="mode" value="live"> <span><strong>Live try-on</strong><br><span class="small muted">Calls the try-on service. Uses 3 credits.</span></span></label>
+      <label class="small muted" for="passcode" id="passLabel">Live try-on passcode</label>
+      <input type="password" id="passcode" autocomplete="off" placeholder="Only needed for a live try-on">
+    </details>
+    <h1>Send a gift they have already tried on</h1>
   <p class="tagline">Pick 3 items and write a note for each. They try all three on in a private fitting room, say yes or no, and one item they said yes to arrives as a surprise.</p>
   <div class="layout">
     <section>
       <h2>Choose 3 of 6</h2>
+      <p class="small muted">All six items cost the same, so the surprise is fair whatever gets picked.</p>
       <div id="grid" class="grid three"></div>
     </section>
     <aside class="panel">
@@ -27,9 +34,6 @@
       <input type="text" id="buyerName" maxlength="60" placeholder="From">
       <label class="small muted" for="recipientName">Their name (optional)</label>
       <input type="text" id="recipientName" maxlength="60" placeholder="To">
-      <p class="small muted" style="margin-top:14px">Fitting room mode</p>
-      <label class="check"><input type="radio" name="mode" value="demo" checked> <span><strong>Demo replay</strong><br><span class="small muted">Replays saved results from an earlier live run. Uses no credits.</span></span></label>
-      <label class="check"><input type="radio" name="mode" value="live"> <span><strong>Live try-on</strong><br><span class="small muted">Calls the try-on service. Uses 3 credits.</span></span></label>
       <p id="modeNote" class="small muted"></p>
       <button id="create" disabled style="width:100%;margin-top:8px">Send private fitting room link</button>
       <p id="err" class="small" style="color:#990000"></p>

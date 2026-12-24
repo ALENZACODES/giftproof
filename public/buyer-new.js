@@ -64,6 +64,7 @@ $("#create").addEventListener("click", async () => {
     buyerName: $("#buyerName").value.trim(),
     recipientName: $("#recipientName").value.trim(),
   };
+  if (body.mode === "live") body.passcode = $("#passcode").value;
   const res = await fetch("/api/gifts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) { $("#err").textContent = data.error || "Could not create the gift."; return; }
