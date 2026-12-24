@@ -106,7 +106,7 @@ label.check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0;
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 th { color: var(--navy); font-weight: 600; background: var(--grey); }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
 @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 .stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .stat .v { font-size: 28px; font-weight: 700; color: var(--navy); }

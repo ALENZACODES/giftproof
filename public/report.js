@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-const secs = (ms) => (ms == null ? "n/a" : (ms / 1000).toFixed(1) + " s");
+const secs = (ms) => (ms == null ? "n/a" : (Math.round(ms / 100) / 10).toFixed(1) + " s");
 
 function runLabel(run) {
   if (run.recorded) return run.items.length === 1 ? "Retry: " + run.items[0].name : "Recorded live run";
@@ -13,6 +13,7 @@ async function load() {
   $("#stats").innerHTML = [
     ["Median latency, live", secs(s.medianLatencyMs)],
     ["Slowest live try-on", secs(s.slowestLatencyMs)],
+    ["Median time to all three previews", secs(s.medianRunTotalMs)],
     ["Flagged as off, live", s.flagged + " of " + s.liveTryons],
     ["Credits used, live", String(s.creditsUsedLive)],
   ].map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join("");
@@ -52,7 +53,7 @@ async function load() {
     '. Credits: ' + (run.creditsUsed ?? "n/a") + (run.creditsBefore != null ? ' (balance ' + run.creditsBefore + ' before, ' + run.creditsAfter + ' after)' : "") + '</p>' +
     (run.error ? '<div class="notice warn">' + esc(run.error) + '</div>' : "") +
     '<table><thead><tr><th>Item</th><th>Status</th><th>Latency</th><th>Accuracy flag</th></tr></thead><tbody>' +
-    run.items.map((it) => '<tr><td>' + esc(it.name) + '</td><td>' + esc(it.status) + '</td><td>' + secs(it.latencyMs) + '</td><td>' + (it.flagged ? "Flagged" : "None") + '</td></tr>').join("") +
+    run.items.map((it) => '<tr><td>' + esc(it.name) + '</td><td>' + esc(it.status) + (it.retried ? ' <span class="small muted">(retried' + (it.firstAttempt ? ' after: ' + esc(it.firstAttempt.message || it.firstAttempt.outcome) + ', ' + secs(it.firstAttempt.elapsedMs) : '') + ')</span>' : '') + '</td><td>' + secs(it.latencyMs) + (it.waitMs != null && it.retried ? ' <span class="small muted">wait ' + secs(it.waitMs) + '</span>' : '') + '</td><td>' + (it.flagged ? "Flagged" : "None") + '</td></tr>').join("") +
     '</tbody></table></div></div>').join("") : '<p class="muted">No live runs yet.</p>';
 }
 load();

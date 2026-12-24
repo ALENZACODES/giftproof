@@ -59,6 +59,7 @@ From the live runs on December 24, 2026:
 
 - Each run started three try-ons in parallel. Live run 1 took 42.6 s in total, including 0.4 s for uploads. Live run 2 took 36.5 s in total, including 0.3 s for uploads.
 - Median latency of the six try-ons: 20.9 s. Range: 15.9 s to 29.5 s.
+- Each run had one try-on that was retried once. Counting uploads and the retry, all three previews were ready after 42.6 s in live run 1 and 36.5 s in live run 2, a median of 39.5 s. The latency of a retried try-on counts only its successful attempt.
 - Before live run 2, the Merino Crewneck photo was cropped above a brown hem band at its bottom edge. The brown band did not appear again, but the preview added purple cuffs.
 - The saved demo results come from live run 2.
 - Credits: 20 at the start, 9 used while building, 11 left.

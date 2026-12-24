@@ -224,20 +224,33 @@ export function createApp(options = {}) {
       save();
       await Promise.all(run.items.map(async (item) => {
         const product = productById(item.productId);
+        const itemT0 = Date.now();
         try {
           let r;
+          // A start that fails is retried under the same idempotency key. A try-on that ended as failed is retried under a new key.
+          let key = `${run.id}-${item.productId}`;
           for (let attempt = 0; ; attempt++) {
-            const key = `${run.id}-${item.productId}${attempt ? "-r" + attempt : ""}`;
+            const attemptT0 = Date.now();
             try {
               r = await clothsy.runTryon({ personImageId: up.id, garmentImageId: garmentIds[item.productId], title: product.title, idempotencyKey: key });
             } catch (err) {
-              if (attempt < 1 && takeRetry(run) && ["START_FAILED", "INTERNAL_ERROR", "UNAVAILABLE", "NETWORK"].includes(err.code)) { item.retried = true; continue; }
+              if (attempt < 1 && ["START_FAILED", "INTERNAL_ERROR", "UNAVAILABLE", "NETWORK"].includes(err.code) && takeRetry(run)) {
+                item.retried = true;
+                item.firstAttempt = { outcome: "start failed", message: err.message, code: err.code, elapsedMs: Date.now() - attemptT0 };
+                continue;
+              }
               throw err;
             }
-            if (r.status === "failed" && attempt < 1 && takeRetry(run)) { item.retried = true; continue; }
+            if (r.status === "failed" && attempt < 1 && takeRetry(run)) {
+              item.retried = true;
+              item.firstAttempt = { outcome: "failed", message: r.message, code: null, elapsedMs: Date.now() - attemptT0 };
+              key = `${run.id}-${item.productId}-r1`;
+              continue;
+            }
             break;
           }
           item.latencyMs = r.latencyMs;
+          item.waitMs = Date.now() - itemT0;
           item.clothsyId = r.id;
           if (r.status === "success") {
             const dl = await clothsy.download(r.resultUrl);
@@ -255,6 +268,7 @@ export function createApp(options = {}) {
           item.status = "failed";
           item.message = err instanceof ClothsyError ? err.message : "The try-on failed.";
           item.code = err.code;
+          item.waitMs = Date.now() - itemT0;
         }
         item.finishedAt = new Date().toISOString();
         save();
@@ -461,6 +475,8 @@ export function createApp(options = {}) {
         latencyMs: i.latencyMs,
         flagged: Boolean(i.flagged),
         retried: Boolean(i.retried),
+        firstAttempt: i.firstAttempt || null,
+        waitMs: i.waitMs ?? null,
       })),
       recorded: Boolean(r.recorded),
       itemCount: r.items.length,
@@ -487,6 +503,7 @@ export function createApp(options = {}) {
         flagged: liveItems.filter((i) => i.flagged).length,
         failed: liveItems.filter((i) => i.status === "failed").length,
         retried: liveItems.filter((i) => i.retried).length,
+        medianRunTotalMs: median(live.filter((r) => r.items.length > 1 && r.totalMs != null).map((r) => r.totalMs)),
         creditsUsedLive: live.reduce((a, r) => a + (r.creditsUsed || 0), 0),
       },
       runs: live.reverse(),

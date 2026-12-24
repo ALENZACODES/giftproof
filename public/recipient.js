@@ -7,7 +7,7 @@ let renderStart = null;
 const draft = {};
 
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-const secs = (ms) => (ms == null ? "" : (ms / 1000).toFixed(1) + " s");
+const secs = (ms) => (ms == null ? "" : (Math.round(ms / 100) / 10).toFixed(1) + " s");
 
 async function api(path, opts) {
   const res = await fetch("/api/fit/" + token + path, opts);
