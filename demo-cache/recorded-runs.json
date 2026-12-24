@@ -1,61 +1,69 @@
 [
   {
-    "id": "dd5e8177-e006-4a81-9ef8-b78561738f71",
+    "id": "103059a4-a0a8-48ee-aabc-168986a22949",
     "recorded": true,
-    "giftId": "recorded-1",
+    "giftId": "recorded-3",
     "mode": "live",
-    "startedAt": "2026-12-24T12:31:00.588Z",
-    "uploadMs": 454,
-    "totalMs": 18918,
-    "creditsBefore": 20,
-    "creditsAfter": 18,
-    "creditsUsed": 2,
+    "startedAt": "2026-12-24T14:23:59.623Z",
+    "uploadMs": 374,
+    "totalMs": 42613,
+    "creditsBefore": 17,
+    "creditsAfter": 14,
+    "creditsUsed": 3,
     "error": null,
     "items": [
       {
         "productId": "harbour-trench-coat",
         "status": "success",
-        "latencyMs": 18116,
-        "flagged": false,
-        "name": "Harbour Wool Coat"
+        "latencyMs": 17783,
+        "flagged": false
       },
       {
         "productId": "merino-crewneck",
-        "status": "failed",
-        "latencyMs": null,
-        "flagged": false,
-        "message": "The try-on could not be started. No credit was used.",
-        "name": "Merino Crewneck"
+        "status": "success",
+        "latencyMs": 25860,
+        "flagged": true
       },
       {
         "productId": "white-t-shirt",
         "status": "success",
-        "latencyMs": 17515,
+        "latencyMs": 22757,
         "flagged": false,
-        "name": "Linen Overshirt"
+        "retried": true
       }
     ]
   },
   {
-    "id": "merino-retry-20261224",
+    "id": "3bac3b43-1140-454b-882b-c86dee79dcaa",
     "recorded": true,
-    "giftId": "recorded-2",
+    "giftId": "recorded-4",
     "mode": "live",
-    "startedAt": "2026-12-24T12:31:39.000Z",
-    "uploadMs": null,
-    "totalMs": 21034,
-    "creditsBefore": 18,
-    "creditsAfter": 17,
-    "creditsUsed": 1,
+    "startedAt": "2026-12-24T14:25:56.589Z",
+    "uploadMs": 336,
+    "totalMs": 36470,
+    "creditsBefore": 14,
+    "creditsAfter": 11,
+    "creditsUsed": 3,
     "error": null,
     "items": [
       {
+        "productId": "harbour-trench-coat",
+        "status": "success",
+        "latencyMs": 15889,
+        "flagged": false
+      },
+      {
         "productId": "merino-crewneck",
         "status": "success",
-        "latencyMs": 20829,
+        "latencyMs": 18995,
         "flagged": false,
-        "retried": true,
-        "name": "Merino Crewneck"
+        "retried": true
+      },
+      {
+        "productId": "white-t-shirt",
+        "status": "success",
+        "latencyMs": 29450,
+        "flagged": false
       }
     ]
   }

@@ -48,17 +48,20 @@ Live mode calls Clothsy for real and uses 3 credits per full run.
 
 From the live runs on December 24, 2026:
 
-| Try-on | Result | Latency |
-| --- | --- | --- |
-| Coat (Harbour Wool Coat, an earlier flat render) | Success | 18.1 s |
-| Third item (Linen Overshirt, an earlier flat render) | Success | 17.5 s |
-| Merino Crewneck | Could not be started, no credit used | none |
-| Merino Crewneck (single retry) | Success | 20.8 s |
+| Run | Try-on | Result | Latency |
+| --- | --- | --- | --- |
+| Live run 1 | Harbour Trench Coat | Success | 17.8 s |
+| Live run 1 | Merino Crewneck | Success, preview off (brown band across the chest, not in the garment photo) | 25.9 s |
+| Live run 1 | White T-shirt | Success after one automatic retry | 22.8 s |
+| Live run 2 | Harbour Trench Coat | Success | 15.9 s |
+| Live run 2 | Merino Crewneck | Success after one automatic retry, purple cuffs added | 19.0 s |
+| Live run 2 | White T-shirt | Success | 29.5 s |
 
-- The coat and overshirt ran in parallel in one live run. That run took 18.9 s in total, including 0.5 s for uploads.
-- Median latency of the three successful try-ons: 18.1 s. Slowest: 20.8 s.
-- The merino crewneck latency comes from a single retry, not from the parallel run.
-- Credits: 20 at the start, 3 used while building, 17 left.
+- Each run started three try-ons in parallel. Live run 1 took 42.6 s in total, including 0.4 s for uploads. Live run 2 took 36.5 s in total, including 0.3 s for uploads.
+- Median latency of the six try-ons: 20.9 s. Range: 15.9 s to 29.5 s.
+- Before live run 2, the Merino Crewneck photo was cropped above a brown hem band at its bottom edge. The brown band did not appear again, but the preview added purple cuffs.
+- The saved demo results come from live run 2.
+- Credits: 20 at the start, 9 used while building, 11 left.
 
 ## Photos and images
 
@@ -68,13 +71,13 @@ From the live runs on December 24, 2026:
 | Store item | Pexels photo | What the photo shows |
 | --- | --- | --- |
 | Harbour Trench Coat | [5424917](https://www.pexels.com/photo/5424917/) | Tan belted trench coat hanging on a hanger against a plain wall, cropped above the trousers below it |
-| Merino Crewneck | [12944791](https://www.pexels.com/photo/12944791/) | Red knit crewneck on a wooden hanger |
+| Merino Crewneck | [12944791](https://www.pexels.com/photo/12944791/) | Red knit crewneck with a purple collar on a wooden hanger, cropped above a brown band at the bottom edge |
 | White T-shirt | [18257675](https://www.pexels.com/photo/18257675/) | White t-shirt hanging on a hanger against a plain light wall |
 | Sage Hoodie | [9594679](https://www.pexels.com/photo/9594679/) | Light sage green pullover hoodie |
 | Navy Check Shirt | [28297697](https://www.pexels.com/photo/28297697/) | Navy and white checked button-up shirt, folded, seen from above on a plain grey background |
 | Rose T-shirt | [9558761](https://www.pexels.com/photo/9558761/) | Dusty pink t-shirt hanging on a rack against a plain grey wall |
 
-The saved demo results in `demo-cache/` were made with the earlier flat garment renders, so the demo previews can differ from the current storefront photos.
+The saved demo results in `demo-cache/` were made with the current storefront garment photos.
 - Try-on results in `demo-cache/`: real Clothsy results for the sample photo.
 
 ## Run it

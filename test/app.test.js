@@ -234,7 +234,7 @@ test("two-yes rule: one yes is not enough, two yeses seal one approved item, buy
   assert.equal(b2.body.reveal.productId, rv.body.reveal.productId);
   const report = await j(base, "/api/report");
   const flagged = report.body.runs.flatMap((r) => r.items).filter((i) => i.flagged).length;
-  assert.equal(flagged, 1);
+  assert.equal(flagged, 2, "one preview marked off in a recorded run, plus the inaccurate verdict in this test");
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
 

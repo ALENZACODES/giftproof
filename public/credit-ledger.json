@@ -1,8 +1,8 @@
 {
   "freeCreditsTotal": 20,
-  "developmentCreditsUsed": 3,
+  "developmentCreditsUsed": 9,
   "demoAndJudgingCreditsUsed": 0,
-  "creditsLeft": 17,
-  "checkedAt": "2026-12-24 7:32 AM ET",
-  "note": "Balances read from the Clothsy account endpoint. Development used 2 credits in the first parallel run and 1 credit on a single retry."
+  "creditsLeft": 11,
+  "checkedAt": "2026-12-24 9:27 AM ET",
+  "note": "Balances read from the Clothsy account endpoint. Development used 3 credits in the first live runs and 6 credits in two later live runs of three try-ons each."
 }
