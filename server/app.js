@@ -87,8 +87,10 @@ export function createApp(options = {}) {
   const passcodeMaxFailures = Number(options.passcodeMaxFailures ?? 5);
   const passcodeWindowMs = Number(options.passcodeWindowMs ?? 15 * 60 * 1000);
   const passcodeFailures = new Map();
+  // X-Forwarded-For is only trusted when the server runs behind a proxy that sets it (TRUST_PROXY=1).
+  const trustProxy = options.trustProxy ?? /^(1|true|yes)$/i.test(String(process.env.TRUST_PROXY || ""));
   function clientAddress(req) {
-    const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    const fwd = trustProxy ? String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() : "";
     return fwd || req.socket.remoteAddress || "unknown";
   }
   function recentFailures(addr) {
@@ -358,7 +360,7 @@ export function createApp(options = {}) {
     if (g.status === "rendering" && run) {
       view.progress = run.items.map((i) => ({
         productId: i.productId,
-        name: productById(i.productId).name,
+        name: i.name || productById(i.productId).name,
         status: i.status,
         preview: i.status === "success" && (i.file || i.productPhoto) ? `/media/${g.recipientToken}/${i.productId}` : null,
         latencyMs: i.latencyMs,
@@ -454,7 +456,7 @@ export function createApp(options = {}) {
       error: r.error,
       items: r.items.map((i) => ({
         productId: i.productId,
-        name: productById(i.productId).name,
+        name: i.name || productById(i.productId).name,
         status: i.status,
         latencyMs: i.latencyMs,
         flagged: Boolean(i.flagged),

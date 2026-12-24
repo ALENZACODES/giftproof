@@ -3,7 +3,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
 const secs = (ms) => (ms == null ? "n/a" : (ms / 1000).toFixed(1) + " s");
 
 function runLabel(run) {
-  if (run.recorded) return run.items.length === 1 ? "Recorded single retry" : "Recorded live run";
+  if (run.recorded) return run.items.length === 1 ? "Retry: " + run.items[0].name : "Recorded live run";
   return "Live run";
 }
 
@@ -45,7 +45,7 @@ async function load() {
   ].map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join("");
 
   $("#runs").innerHTML = liveRuns.length ? liveRuns.map((run) =>
-    '<div class="card" style="margin-bottom:14px"><div class="body"><p><strong>' + esc(runLabel(run)) + ' ' + esc(run.runId) + '</strong> ' +
+    '<div class="card" style="margin-bottom:14px"><div class="body"><p><strong>' + esc(runLabel(run)) + (run.recorded && run.items.length === 1 ? '' : ' ' + esc(run.runId)) + '</strong> ' +
     '<span class="badge live">Live</span>' +
     ' <span class="small muted">' + esc(new Date(run.startedAt).toLocaleString()) + '</span></p>' +
     '<p class="small muted">Whole run ' + secs(run.totalMs) + (run.uploadMs != null ? ', uploads took ' + secs(run.uploadMs) : "") +

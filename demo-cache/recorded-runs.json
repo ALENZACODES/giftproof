@@ -16,20 +16,23 @@
         "productId": "harbour-trench-coat",
         "status": "success",
         "latencyMs": 18116,
-        "flagged": false
+        "flagged": false,
+        "name": "Harbour Wool Coat"
       },
       {
         "productId": "merino-crewneck",
         "status": "failed",
         "latencyMs": null,
         "flagged": false,
-        "message": "The try-on could not be started. No credit was used."
+        "message": "The try-on could not be started. No credit was used.",
+        "name": "Merino Crewneck"
       },
       {
         "productId": "white-t-shirt",
         "status": "success",
         "latencyMs": 17515,
-        "flagged": false
+        "flagged": false,
+        "name": "Linen Overshirt"
       }
     ]
   },
@@ -51,7 +54,8 @@
         "status": "success",
         "latencyMs": 20829,
         "flagged": false,
-        "retried": true
+        "retried": true,
+        "name": "Merino Crewneck"
       }
     ]
   }

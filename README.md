@@ -35,7 +35,7 @@ Other handling:
 - If a try-on fails to start or ends as failed, the server retries it once. There is at most one automatic retry per run, so one run uses at most 4 credits.
 - A live run is refused if fewer than 6 credits are left, which keeps a reserve for later runs.
 - Each preview is labelled "Generated preview" on screen, with the note that the real fit may differ.
-- A live gift can only be created with the live passcode, which the server reads from the `LIVE_PASSCODE` environment variable. If that variable is not set, live try-on is switched off and only the demo replay works. After 5 wrong passcodes from one address, that address is refused for 15 minutes. This stops anyone who reaches the server from spending credits.
+- A live gift can only be created with the live passcode, which the server reads from the `LIVE_PASSCODE` environment variable. If that variable is not set, live try-on is switched off and only the demo replay works. After 5 wrong passcodes from one address, that address is refused for 15 minutes. The address is the connection address, unless `TRUST_PROXY` is set to 1 because the server runs behind a proxy that sets `X-Forwarded-For`. This stops anyone who reaches the server from spending credits.
 - Recipient photos and result images are deleted from the server after 24 hours.
 
 ## Demo replay
@@ -105,7 +105,7 @@ The image has Node.js, Python 3, Pillow and NumPy. Leave out the key to run the 
 npm test
 ```
 
-The tests use a mock of the Clothsy API, so they never use credits. They cover the store rules, consent before any photo, the photo check, parallel live try-ons, the retry, the two-yes rule, the sealed order, the sealed pick, buyer privacy, the claimed recipient link, the live passcode, the one-item swap, demo replay and the credit reserve. Last run: 17 tests, 17 passed.
+The tests use a mock of the Clothsy API, so they never use credits. They cover the store rules, consent before any photo, the photo check, parallel live try-ons, the retry, the two-yes rule, the sealed order, the sealed pick, buyer privacy, the claimed recipient link, the live passcode, the one-item swap, demo replay and the credit reserve. Last run: 18 tests, 18 passed.
 
 ## Project layout
 
@@ -128,6 +128,7 @@ test/                  Tests with a mocked Clothsy API
 - The photo check looks at size, orientation, brightness and sharpness. It does not detect how many people are in the photo. Clothsy rejects photos that do not show exactly one adult, and a failed try-on is refunded.
 - Gifts are kept in a local JSON file on the server.
 - Sizes are picked by the recipient. The app does not predict a size.
+- The fitting room is claimed by the first browser that agrees to the try-on. If the buyer opens the link and agrees first, the buyer claims the room, and the recipient then sees that it is already claimed.
 
 ## License
 

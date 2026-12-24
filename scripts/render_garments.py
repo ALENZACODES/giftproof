@@ -138,7 +138,7 @@ items = [
   ("merino-crewneck", "crew", (153, 0, 0), None),
   ("white-t-shirt", "shirt", (236, 230, 216), None),
   ("sage-hoodie", "hoodie", (92, 84, 74), None),
-  ("grey-check-shirt", "shirt", (150, 180, 210), None),
+  ("navy-check-shirt", "shirt", (150, 180, 210), None),
   ("rose-t-shirt", "vest", (85, 97, 70), None),
 ]
 ims = [render(*it) for it in items]

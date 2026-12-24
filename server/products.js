@@ -24,7 +24,7 @@ export const PRODUCTS = [
   { id: "merino-crewneck", name: "Merino Crewneck", kind: "Knit sweater", title: "Red crewneck knit sweater", colour: "Red" },
   { id: "white-t-shirt", name: "White T-shirt", kind: "Cotton t-shirt", title: "White t-shirt", colour: "White" },
   { id: "sage-hoodie", name: "Sage Hoodie", kind: "Pullover hoodie", title: "Light sage green pullover hoodie", colour: "Sage green" },
-  { id: "grey-check-shirt", name: "Navy Check Shirt", kind: "Checked button-up shirt", title: "Navy and white checked button-up shirt", colour: "Navy" },
+  { id: "navy-check-shirt", name: "Navy Check Shirt", kind: "Checked button-up shirt", title: "Navy and white checked button-up shirt", colour: "Navy" },
   { id: "rose-t-shirt", name: "Rose T-shirt", kind: "Cotton t-shirt", title: "Dusty pink t-shirt", colour: "Dusty pink" },
 ].map((p) => ({ ...p, price: PRICE_CAD, image: `/garments/${p.id}.jpg` }));
 

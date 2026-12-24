@@ -25,7 +25,7 @@ function setSteps(status) {
 
 function modeBadge(v) {
   $("#mode").innerHTML = v.mode === "demo"
-    ? '<p><span class="badge demo">Demo replay</span> <span class="small muted">The previews below are saved results from an earlier live run with the sample photo. No credits are used.</span></p>'
+    ? '<p><span class="badge demo">Demo replay</span> <span class="small muted">The previews below are saved results from an earlier live run with the sample photo, made with earlier garment images. No credits are used.</span></p>'
     : '<p><span class="badge live">Live try-on</span></p>';
 }
 

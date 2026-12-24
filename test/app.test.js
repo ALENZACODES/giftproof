@@ -58,7 +58,7 @@ function startMock({ credits = 20, failStartOnce = new Set(), rejectPhoto = fals
 async function startApp(mock, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "giftproof-test-"));
   const clothsy = createClothsy({ apiKey: "test-key-123", base: mock.base, pollMs: 30 });
-  const app = createApp({ dataDir, clothsy, livePasscode: "test-pass", demoTimeScale: 0 });
+  const app = createApp({ dataDir, clothsy, livePasscode: "test-pass", demoTimeScale: 0, ...env });
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + app.server.address().port;
   return { app, base, dataDir };
@@ -262,7 +262,7 @@ test("demo replay returns the saved results and uses no credits", async () => {
   process.env.DEMO_TIME_SCALE = "0";
   const mock = await startMock();
   const { app, base } = await startApp(mock);
-  const wrong = await j(base, "/api/gifts", post({ picks: ["sage-hoodie", "grey-check-shirt", "rose-t-shirt"].map((p) => ({ productId: p })), mode: "demo" }));
+  const wrong = await j(base, "/api/gifts", post({ picks: ["sage-hoodie", "navy-check-shirt", "rose-t-shirt"].map((p) => ({ productId: p })), mode: "demo" }));
   assert.equal(wrong.status, 400);
   const { rt } = await newGift(base, "demo");
   await consent(base, rt);
@@ -360,7 +360,7 @@ test("fewer than two yeses can swap one item once", async () => {
     { productId: "white-t-shirt", verdict: "no" },
   ] }));
   assert.equal(two.body.status, "sealed");
-  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "white-t-shirt", newProductId: "grey-check-shirt" }))).status, 409);
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "white-t-shirt", newProductId: "navy-check-shirt" }))).status, 409);
   assert.equal(mock.state.created.length, 0);
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
@@ -377,7 +377,7 @@ test("the public report does not include recipient verdicts", async () => {
 
 test("live passcode attempts are capped per address", async () => {
   const mock = await startMock();
-  const { app, base } = await startApp(mock);
+  const { app, base } = await startApp(mock, { trustProxy: true });
   const picks = PICKS.map((p) => ({ productId: p }));
   const from = (ip, passcode) => j(base, "/api/gifts", { method: "POST", headers: { "Content-Type": "application/json", "X-Forwarded-For": ip }, body: JSON.stringify({ picks, mode: "live", passcode }) });
   for (let n = 0; n < 5; n++) assert.equal((await from("203.0.113.7", "wrong")).status, 403);
@@ -427,5 +427,16 @@ test("the report has retailer totals without recipient answers", async () => {
   assert.equal(typeof report.body.retailer.swapsUsed, "number");
   assert.equal(typeof report.body.retailer.previewsFlagged, "number");
   assert.ok(!report.text.includes("\"verdict\""));
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("forwarded address is ignored unless the proxy is trusted", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const picks = PICKS.map((p) => ({ productId: p }));
+  const from = (ip, passcode) => j(base, "/api/gifts", { method: "POST", headers: { "Content-Type": "application/json", "X-Forwarded-For": ip }, body: JSON.stringify({ picks, mode: "live", passcode }) });
+  for (let n = 0; n < 5; n++) assert.equal((await from("198.51.100." + n, "wrong")).status, 403);
+  assert.equal((await from("198.51.100.99", "wrong")).status, 429, "changing the header does not reset the count");
+  assert.equal((await from("198.51.100.100", "test-pass")).status, 429, "locked out by socket address even with the right passcode");
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
