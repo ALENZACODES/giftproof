@@ -21,7 +21,7 @@ export const SIZE_CHART = {
 
 export const PRODUCTS = [
   { id: "harbour-trench-coat", name: "Harbour Trench Coat", kind: "Belted trench coat", title: "Tan belted trench coat", colour: "Tan" },
-  { id: "merino-crewneck", name: "Merino Crewneck", kind: "Knit sweater", title: "Red crewneck knit sweater", colour: "Red" },
+  { id: "red-cardigan", name: "Red Cardigan", kind: "Knit cardigan", title: "Red knit button cardigan", colour: "Red" },
   { id: "white-t-shirt", name: "White T-shirt", kind: "Cotton t-shirt", title: "White t-shirt", colour: "White" },
   { id: "sage-hoodie", name: "Sage Hoodie", kind: "Pullover hoodie", title: "Light sage green pullover hoodie", colour: "Sage green" },
   { id: "navy-check-shirt", name: "Navy Check Shirt", kind: "Checked button-up shirt", title: "Navy and white checked button-up shirt", colour: "Navy" },

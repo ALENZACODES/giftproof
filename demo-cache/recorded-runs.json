@@ -22,7 +22,8 @@
         "productId": "merino-crewneck",
         "status": "success",
         "latencyMs": 25860,
-        "flagged": true
+        "flagged": true,
+        "name": "Merino Crewneck"
       },
       {
         "productId": "white-t-shirt",
@@ -57,7 +58,8 @@
         "status": "success",
         "latencyMs": 18995,
         "flagged": false,
-        "retried": true
+        "retried": true,
+        "name": "Merino Crewneck"
       },
       {
         "productId": "white-t-shirt",

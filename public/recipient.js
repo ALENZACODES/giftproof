@@ -138,7 +138,7 @@ function drawRendering() {
     if (!el) return;
     el.innerHTML = prog.map((p) => {
       if (p.preview) {
-        return '<div class="card"><div class="preview-wrap"><img class="pic" src="' + p.preview + '" alt="Preview of the ' + esc(p.name) + '"><span class="caption">Ready' + (p.latencyMs != null ? " &middot; " + secs(p.latencyMs) : "") + '</span></div><div class="body"><h3>' + esc(p.name) + '</h3></div></div>';
+        return '<div class="card"><div class="preview-wrap"><img class="pic" src="' + p.preview + '" alt="Preview of the ' + esc(p.name) + '"><span class="caption">' + (p.previewKind === "product" ? (p.needsFreshLiveRun ? "Product photo, needs a fresh live run" : "Product photo") : "Ready" + (p.latencyMs != null ? " &middot; " + secs(p.latencyMs) : "")) + '</span></div><div class="body"><h3>' + esc(p.name) + '</h3></div></div>';
       }
       return '<div class="card"><div class="pic" style="display:flex;align-items:center;justify-content:center;background:#F4F5F7">' +
         (p.status === "pending" ? '<div class="spinner"></div>' : '<p style="font-size:28px;margin:20px 0;color:#011F5B">!</p>') +
@@ -162,7 +162,7 @@ function drawReview() {
   $("#cards").innerHTML = view.items.map((it) => {
     const d = draft[it.productId] || (draft[it.productId] = { verdict: it.verdict, size: it.size });
     const img = it.preview && it.previewKind === "product"
-      ? '<div class="preview-wrap"><img class="pic" src="' + it.preview + '" alt="Product photo of the ' + esc(it.name) + '"><span class="caption">Product photo, no saved try-on for this item in the replay</span></div>'
+      ? '<div class="preview-wrap"><img class="pic" src="' + it.preview + '" alt="Product photo of the ' + esc(it.name) + '"><span class="caption">' + (it.needsFreshLiveRun ? 'Product photo, needs a fresh live run' : 'Product photo, no saved try-on for this item in the replay') + '</span></div>'
       : it.preview
       ? '<div class="preview-wrap"><img class="pic" src="' + it.preview + '" alt="Generated preview of you wearing the ' + esc(it.name) + '"><span class="caption">Generated preview' + (it.latencyMs != null ? " &middot; " + secs(it.latencyMs) : "") + (view.mode === "demo" ? " &middot; replay" : "") + '</span></div>'
       : '<div class="pic" style="display:flex;align-items:center;justify-content:center;background:#F4F5F7"><span class="muted">No preview: ' + esc(it.message || "") + '</span></div>';

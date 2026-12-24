@@ -1,7 +1,7 @@
 {
   "recordedAt": "2026-12-24T09:26:00-05:00",
   "runId": "3bac3b43",
-  "source": "Real Clothsy try-on results for the sample photo, from one live run of three parallel try-ons with the current storefront garment photos.",
+  "source": "Real Clothsy try-on results for the sample photo, from one live run of three parallel try-ons. The coat and t-shirt previews match the current storefront photos. The Merino Crewneck has since been replaced in the store by the Red Cardigan, which has no saved try-on yet and needs a fresh live run.",
   "items": [
     {
       "productId": "harbour-trench-coat",
@@ -10,10 +10,12 @@
       "parallel": true
     },
     {
-      "productId": "merino-crewneck",
-      "file": "merino-crewneck.jpg",
+      "productId": "red-cardigan",
+      "file": "red-cardigan.jpg",
       "latencyMs": 18995,
-      "parallel": false
+      "parallel": false,
+      "needsFreshLiveRun": true,
+      "note": "The saved preview is the earlier Merino Crewneck result. The Red Cardigan needs a fresh live run before the replay can show a try-on for it."
     },
     {
       "productId": "white-t-shirt",

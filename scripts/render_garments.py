@@ -135,7 +135,7 @@ def render(name, kind, color, accent=None):
 
 items = [
   ("harbour-trench-coat", "coat", (1, 31, 91), None),
-  ("merino-crewneck", "crew", (153, 0, 0), None),
+  ("red-cardigan", "crew", (153, 0, 0), None),
   ("white-t-shirt", "shirt", (236, 230, 216), None),
   ("sage-hoodie", "hoodie", (92, 84, 74), None),
   ("navy-check-shirt", "shirt", (150, 180, 210), None),

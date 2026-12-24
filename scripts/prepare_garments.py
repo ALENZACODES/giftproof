@@ -16,7 +16,7 @@ BG = (244, 245, 247)
 # product id: (source photo id, crop box as fractions left, top, right, bottom)
 ITEMS = {
     "harbour-trench-coat": ("5424917", (0.0, 0.05, 1.0, 0.80)),
-    "merino-crewneck": ("12944791", (0.04, 0.0, 0.98, 0.925)),
+    "red-cardigan": ("36129313", (0.12, 0.04, 0.92, 0.97)),
     "white-t-shirt": ("18257675", (0.15, 0.08, 0.92, 0.88)),
     "sage-hoodie": ("9594679", (0.47, 0.27, 0.86, 1.0)),
     "navy-check-shirt": ("28297697", (0.24, 0.16, 0.76, 0.88)),

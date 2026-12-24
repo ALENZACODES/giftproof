@@ -11,7 +11,7 @@ import { createClothsy } from "../server/clothsy.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SAMPLE = fs.readFileSync(path.join(ROOT, "public", "samples", "recipient.jpg"));
-const PICKS = ["harbour-trench-coat", "merino-crewneck", "white-t-shirt"];
+const PICKS = ["harbour-trench-coat", "red-cardigan", "white-t-shirt"];
 
 function startMock({ credits = 20, failStartOnce = new Set(), rejectPhoto = false } = {}) {
   const state = { credits, uploads: 0, created: [], authSeen: new Set(), idem: new Map(), concurrent: 0, maxConcurrent: 0, startFailures: 0 };
@@ -139,7 +139,7 @@ test("photo quality check rejects bad photos before any credit is used", async (
   const { rt } = await newGift(base);
   await consent(base, rt);
   assert.equal((await j(base, "/api/fit/" + rt + "/check", { method: "POST", body: Buffer.from("not an image") })).status, 415);
-  const garment = fs.readFileSync(path.join(ROOT, "public", "garments", "merino-crewneck.jpg"));
+  const garment = fs.readFileSync(path.join(ROOT, "public", "garments", "red-cardigan.jpg"));
   const landscape = await j(base, "/api/fit/" + rt + "/check", { method: "POST", body: garment });
   // garment renders are portrait too, so use a real landscape by checking a tiny file instead
   const tiny = await j(base, "/api/fit/" + rt + "/photo", { method: "POST", body: fs.readFileSync(path.join(ROOT, "test", "fixtures", "small.jpg")) });
@@ -165,7 +165,7 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
   assert.equal(mock.state.created.length, 3);
   assert.equal(mock.state.uploads, 4);
   assert.ok(mock.state.maxConcurrent >= 2, "try-ons should overlap");
-  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Tan belted trench coat", "White t-shirt", "Red crewneck knit sweater"].sort());
+  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Tan belted trench coat", "White t-shirt", "Red knit button cardigan"].sort());
   for (const it of v.items) {
     assert.ok(it.preview);
     assert.ok(it.latencyMs >= 0);
@@ -173,7 +173,7 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
     assert.equal(img.status, 200);
   }
   // previews are not served with the buyer token
-  assert.equal((await fetch(base + "/media/" + bt + "/merino-crewneck")).status, 404);
+  assert.equal((await fetch(base + "/media/" + bt + "/red-cardigan")).status, 404);
   const report = await j(base, "/api/report");
   const live = report.body.runs.find((r) => r.mode === "live" && !r.items.every((i) => i.recorded));
   assert.equal(live.creditsUsed, 3);
@@ -189,7 +189,7 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
 });
 
 test("a try-on that fails to start is retried once", async () => {
-  const mock = await startMock({ failStartOnce: new Set(["Red crewneck knit sweater"]) });
+  const mock = await startMock({ failStartOnce: new Set(["Red knit button cardigan"]) });
   const { app, base } = await startApp(mock);
   const { rt } = await newGift(base);
   await consent(base, rt);
@@ -228,7 +228,7 @@ test("two-yes rule: one yes is not enough, two yeses seal one approved item, buy
   assert.equal(ord.body.reveal, undefined);
   const rv = await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" });
   assert.equal(rv.body.status, "revealed");
-  assert.ok(["harbour-trench-coat", "merino-crewneck"].includes(rv.body.reveal.productId), "only an approved item can be picked");
+  assert.ok(["harbour-trench-coat", "red-cardigan"].includes(rv.body.reveal.productId), "only an approved item can be picked");
   assert.ok(rv.body.reveal.note.startsWith("Note for"));
   const b2 = await j(base, "/api/buyer/" + bt);
   assert.equal(b2.body.reveal.productId, rv.body.reveal.productId);
@@ -344,7 +344,7 @@ test("fewer than two yeses can swap one item once", async () => {
   const one = await verdicts(base, rt, [["wear", "M"], ["no", null], ["no", null]]);
   assert.equal(one.body.status, "short");
   assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "harbour-trench-coat", newProductId: "sage-hoodie" }))).status, 400, "cannot swap out a yes");
-  const sw = await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "merino-crewneck", newProductId: "sage-hoodie" }));
+  const sw = await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "red-cardigan", newProductId: "sage-hoodie" }));
   assert.equal(sw.status, 202);
   const v = await waitDone(base, rt);
   assert.equal(v.status, "review");

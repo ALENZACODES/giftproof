@@ -187,6 +187,17 @@ export function createApp(options = {}) {
         if (!saved) { item.status = "failed"; item.message = "No saved result for this item."; return; }
         const wait = Math.min(saved.latencyMs || 1000, 60000) * demoTimeScale();
         await new Promise((r) => setTimeout(r, wait));
+        if (saved.needsFreshLiveRun) {
+          // The store item changed after this preview was saved, so the replay shows the product photo until a fresh live run is saved.
+          item.status = "success";
+          item.productPhoto = true;
+          item.needsFreshLiveRun = true;
+          item.file = null;
+          item.latencyMs = null;
+          item.finishedAt = new Date().toISOString();
+          save();
+          return;
+        }
         const ext = path.extname(saved.file) || ".jpg";
         const dest = path.join(resultsDir, `${g.id}-${item.productId}${ext}`);
         fs.copyFileSync(path.join(DEMO, saved.file), dest);
@@ -377,6 +388,8 @@ export function createApp(options = {}) {
         name: i.name || productById(i.productId).name,
         status: i.status,
         preview: i.status === "success" && (i.file || i.productPhoto) ? `/media/${g.recipientToken}/${i.productId}` : null,
+        previewKind: i.productPhoto ? "product" : "tryon",
+        needsFreshLiveRun: Boolean(i.needsFreshLiveRun),
         latencyMs: i.latencyMs,
       }));
       view.runStartedAt = run.startedAt;
@@ -393,6 +406,7 @@ export function createApp(options = {}) {
           productImage: product.image,
           preview: r && r.status === "success" && (r.file || r.productPhoto) ? `/media/${g.recipientToken}/${p.productId}` : null,
           previewKind: r && r.productPhoto ? "product" : "tryon",
+          needsFreshLiveRun: Boolean(r && r.needsFreshLiveRun),
           swapped: Boolean(p.swapped),
           latencyMs: r ? r.latencyMs : null,
           message: r && r.status !== "success" ? r.message || "No preview" : null,
