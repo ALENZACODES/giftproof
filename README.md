@@ -78,7 +78,7 @@ From the live runs on December 24, 2026:
 | Navy Check Shirt | [28297697](https://www.pexels.com/photo/28297697/) | Navy and white checked button-up shirt, folded, seen from above on a plain grey background |
 | Rose T-shirt | [9558761](https://www.pexels.com/photo/9558761/) | Dusty pink t-shirt hanging on a rack against a plain grey wall |
 
-The saved demo results in `demo-cache/` come from live run 2. The coat and t-shirt previews match the current storefront photos. The Merino Crewneck has since been replaced in the store by the Red Cardigan, which has no saved try-on yet, so the demo replay shows the cardigan as its product photo, labelled as needing a fresh live run. The earlier Merino Crewneck runs stay in `demo-cache/recorded-runs.json` under their original name, Merino Crewneck.
+The saved demo results in `demo-cache/` come from the live run recorded on Dec 24 at 4:25 PM ET, with the Harbour Trench Coat, the Red Cardigan and the White T-shirt. All three previews match the current storefront photos. The earlier Merino Crewneck runs stay in `demo-cache/recorded-runs.json` under their original name, Merino Crewneck.
 - Try-on results in `demo-cache/`: real Clothsy results for the sample photo.
 
 ## Run it
