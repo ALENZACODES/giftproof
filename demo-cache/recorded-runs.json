@@ -68,5 +68,38 @@
         "flagged": false
       }
     ]
+  },
+  {
+    "id": "4a24721a",
+    "recorded": true,
+    "giftId": "recorded-5",
+    "mode": "live",
+    "startedAt": "2026-12-24T21:25:36.302Z",
+    "uploadMs": 1590,
+    "totalMs": 34592,
+    "creditsBefore": 11,
+    "creditsAfter": 8,
+    "creditsUsed": 3,
+    "error": null,
+    "items": [
+      {
+        "productId": "harbour-trench-coat",
+        "status": "success",
+        "latencyMs": 18763,
+        "flagged": false
+      },
+      {
+        "productId": "red-cardigan",
+        "status": "success",
+        "latencyMs": 17812,
+        "flagged": false
+      },
+      {
+        "productId": "white-t-shirt",
+        "status": "success",
+        "latencyMs": 32723,
+        "flagged": false
+      }
+    ]
   }
 ]

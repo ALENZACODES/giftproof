@@ -1,8 +1,8 @@
 {
   "freeCreditsTotal": 20,
   "developmentCreditsUsed": 9,
-  "demoAndJudgingCreditsUsed": 0,
-  "creditsLeft": 11,
-  "checkedAt": "2026-12-24 9:27 AM ET",
-  "note": "Balances read from the Clothsy account endpoint. Development used 3 credits in the first live runs and 6 credits in two later live runs of three try-ons each."
+  "demoAndJudgingCreditsUsed": 3,
+  "creditsLeft": 8,
+  "checkedAt": "2026-12-24 4:26 PM ET",
+  "note": "Balances read from the Clothsy account endpoint. Development used 3 credits in the first live runs and 6 credits in two later live runs of three try-ons each. The recorded demo run on Dec 24 at 4:25 PM ET used 3 more credits, leaving 8 of 20."
 }
