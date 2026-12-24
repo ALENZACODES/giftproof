@@ -37,6 +37,13 @@ async function load() {
   html += '<p>' + s.liveRuns + ' live run' + (s.liveRuns === 1 ? "" : "s") + ' and ' + s.demoReplays + ' demo replay' + (s.demoReplays === 1 ? "" : "s") + ' on this server. Live runs used ' + s.creditsUsedLive + ' credits in total. Demo replays are left out of the chart and the tables because they repeat saved timings.</p>';
   $("#credits").innerHTML = html;
 
+  const rt = r.retailer || { giftsSealed: 0, swapsUsed: 0, previewsFlagged: 0 };
+  $("#retailer").innerHTML = [
+    ["Gifts sealed", rt.giftsSealed],
+    ["Swaps used", rt.swapsUsed],
+    ["Previews flagged as off, live", rt.previewsFlagged],
+  ].map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join("");
+
   $("#runs").innerHTML = liveRuns.length ? liveRuns.map((run) =>
     '<div class="card" style="margin-bottom:14px"><div class="body"><p><strong>' + esc(runLabel(run)) + ' ' + esc(run.runId) + '</strong> ' +
     '<span class="badge live">Live</span>' +

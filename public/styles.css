@@ -147,3 +147,6 @@ img.thumb { width: 48px; height: 58px; object-fit: cover; border-radius: 6px; bo
 .swapgrid .card { cursor: pointer; }
 .swapgrid img { width: 100%; aspect-ratio: 9 / 11; object-fit: cover; display: block; background: var(--grey); }
 .elapsed { font-variant-numeric: tabular-nums; }
+.product img.pic { aspect-ratio: 9 / 11; object-fit: contain; background: var(--grey); }
+.live-only { position: absolute; bottom: 10px; left: 10px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: white; color: var(--navy); border: 1px solid var(--navy); }
+.box.open .lid { transform: translate(-215px, -30px) rotate(-32deg); opacity: 1; }

@@ -11,7 +11,7 @@ import { createClothsy } from "../server/clothsy.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SAMPLE = fs.readFileSync(path.join(ROOT, "public", "samples", "recipient.jpg"));
-const PICKS = ["harbour-wool-coat", "merino-crewneck", "linen-overshirt"];
+const PICKS = ["harbour-trench-coat", "merino-crewneck", "white-t-shirt"];
 
 function startMock({ credits = 20, failStartOnce = new Set(), rejectPhoto = false } = {}) {
   const state = { credits, uploads: 0, created: [], authSeen: new Set(), idem: new Map(), concurrent: 0, maxConcurrent: 0, startFailures: 0 };
@@ -165,7 +165,7 @@ test("live run starts three try-ons in parallel, keeps the key server-side, and 
   assert.equal(mock.state.created.length, 3);
   assert.equal(mock.state.uploads, 4);
   assert.ok(mock.state.maxConcurrent >= 2, "try-ons should overlap");
-  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Grey wool overcoat", "White button-up shirt", "Red crewneck knit sweater"].sort());
+  assert.deepEqual(mock.state.created.map((c) => c.title).sort(), ["Tan belted trench coat", "White t-shirt", "Red crewneck knit sweater"].sort());
   for (const it of v.items) {
     assert.ok(it.preview);
     assert.ok(it.latencyMs >= 0);
@@ -228,7 +228,7 @@ test("two-yes rule: one yes is not enough, two yeses seal one approved item, buy
   assert.equal(ord.body.reveal, undefined);
   const rv = await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" });
   assert.equal(rv.body.status, "revealed");
-  assert.ok(["harbour-wool-coat", "merino-crewneck"].includes(rv.body.reveal.productId), "only an approved item can be picked");
+  assert.ok(["harbour-trench-coat", "merino-crewneck"].includes(rv.body.reveal.productId), "only an approved item can be picked");
   assert.ok(rv.body.reveal.note.startsWith("Note for"));
   const b2 = await j(base, "/api/buyer/" + bt);
   assert.equal(b2.body.reveal.productId, rv.body.reveal.productId);
@@ -254,7 +254,7 @@ test("the sealed pick only ever comes from approved items", async () => {
     const rv = await j(base, "/api/fit/" + rt + "/reveal", { method: "POST" });
     seen.add(rv.body.reveal.productId);
   }
-  assert.ok(!seen.has("harbour-wool-coat"));
+  assert.ok(!seen.has("harbour-trench-coat"));
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
 
@@ -262,7 +262,7 @@ test("demo replay returns the saved results and uses no credits", async () => {
   process.env.DEMO_TIME_SCALE = "0";
   const mock = await startMock();
   const { app, base } = await startApp(mock);
-  const wrong = await j(base, "/api/gifts", post({ picks: ["cedar-hoodie", "oxford-shirt", "quilted-vest"].map((p) => ({ productId: p })), mode: "demo" }));
+  const wrong = await j(base, "/api/gifts", post({ picks: ["sage-hoodie", "grey-check-shirt", "rose-t-shirt"].map((p) => ({ productId: p })), mode: "demo" }));
   assert.equal(wrong.status, 400);
   const { rt } = await newGift(base, "demo");
   await consent(base, rt);
@@ -343,24 +343,24 @@ test("fewer than two yeses can swap one item once", async () => {
   await waitDone(base, rt);
   const one = await verdicts(base, rt, [["wear", "M"], ["no", null], ["no", null]]);
   assert.equal(one.body.status, "short");
-  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "harbour-wool-coat", newProductId: "cedar-hoodie" }))).status, 400, "cannot swap out a yes");
-  const sw = await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "merino-crewneck", newProductId: "cedar-hoodie" }));
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "harbour-trench-coat", newProductId: "sage-hoodie" }))).status, 400, "cannot swap out a yes");
+  const sw = await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "merino-crewneck", newProductId: "sage-hoodie" }));
   assert.equal(sw.status, 202);
   const v = await waitDone(base, rt);
   assert.equal(v.status, "review");
   const ids = v.items.map((i) => i.productId);
-  assert.deepEqual(ids, ["harbour-wool-coat", "cedar-hoodie", "linen-overshirt"]);
-  const swapped = v.items.find((i) => i.productId === "cedar-hoodie");
+  assert.deepEqual(ids, ["harbour-trench-coat", "sage-hoodie", "white-t-shirt"]);
+  const swapped = v.items.find((i) => i.productId === "sage-hoodie");
   assert.equal(swapped.previewKind, "product");
   assert.ok(swapped.preview);
   assert.equal((await fetch(base + swapped.preview, { headers: { Cookie: jars.get("main") || "" } })).status, 200);
   const two = await j(base, "/api/fit/" + rt + "/verdicts", post({ items: [
-    { productId: "harbour-wool-coat", verdict: "wear", size: "M" },
-    { productId: "cedar-hoodie", verdict: "wear", size: "L" },
-    { productId: "linen-overshirt", verdict: "no" },
+    { productId: "harbour-trench-coat", verdict: "wear", size: "M" },
+    { productId: "sage-hoodie", verdict: "wear", size: "L" },
+    { productId: "white-t-shirt", verdict: "no" },
   ] }));
   assert.equal(two.body.status, "sealed");
-  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "linen-overshirt", newProductId: "oxford-shirt" }))).status, 409);
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: "white-t-shirt", newProductId: "grey-check-shirt" }))).status, 409);
   assert.equal(mock.state.created.length, 0);
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });
@@ -372,5 +372,60 @@ test("the public report does not include recipient verdicts", async () => {
   assert.ok(!report.text.includes('"verdict"'));
   const products = await j(base, "/api/products");
   assert.equal(products.body.sizeChart.rows.length, 6);
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("live passcode attempts are capped per address", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const picks = PICKS.map((p) => ({ productId: p }));
+  const from = (ip, passcode) => j(base, "/api/gifts", { method: "POST", headers: { "Content-Type": "application/json", "X-Forwarded-For": ip }, body: JSON.stringify({ picks, mode: "live", passcode }) });
+  for (let n = 0; n < 5; n++) assert.equal((await from("203.0.113.7", "wrong")).status, 403);
+  assert.equal((await from("203.0.113.7", "wrong")).status, 429);
+  assert.equal((await from("203.0.113.7", "test-pass")).status, 429, "locked out even with the right passcode");
+  assert.equal((await from("203.0.113.8", "test-pass")).status, 201, "another address is not affected");
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("a swap clears the old note and does not change what the buyer sees", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const { rt, bt } = await newGift(base, "demo");
+  await consent(base, rt);
+  await j(base, "/api/fit/" + rt + "/photo", { method: "POST", body: SAMPLE });
+  await waitDone(base, rt);
+  const before = await j(base, "/api/buyer/" + bt);
+  await j(base, "/api/fit/" + rt + "/verdicts", post({ items: [
+    { productId: PICKS[0], verdict: "wear", size: "M" },
+    { productId: PICKS[1], verdict: "no" },
+    { productId: PICKS[2], verdict: "no" },
+  ] }));
+  assert.equal((await j(base, "/api/fit/" + rt + "/swap", post({ replaceProductId: PICKS[1], newProductId: "sage-hoodie" }))).status, 202);
+  const v = await waitDone(base, rt);
+  const swapped = v.items.find((i) => i.productId === "sage-hoodie");
+  assert.equal(swapped.swapped, true);
+  const after = await j(base, "/api/buyer/" + bt);
+  assert.deepEqual(after.body.picks.map((p) => p.productId), before.body.picks.map((p) => p.productId), "buyer still sees the original picks");
+  assert.equal(after.body.swapsUsed, undefined);
+  assert.ok(!after.text.includes("sage-hoodie"));
+  const gift = Object.values(app.store().gifts).find((g) => g.recipientToken === rt);
+  assert.equal(gift.picks.find((p) => p.productId === "sage-hoodie").note, "");
+  const two = await j(base, "/api/fit/" + rt + "/verdicts", post({ items: [
+    { productId: PICKS[0], verdict: "wear", size: "M" },
+    { productId: "sage-hoodie", verdict: "wear", size: "L" },
+    { productId: PICKS[2], verdict: "no" },
+  ] }));
+  assert.equal(two.body.status, "sealed");
+  app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
+});
+
+test("the report has retailer totals without recipient answers", async () => {
+  const mock = await startMock();
+  const { app, base } = await startApp(mock);
+  const report = await j(base, "/api/report");
+  assert.equal(typeof report.body.retailer.giftsSealed, "number");
+  assert.equal(typeof report.body.retailer.swapsUsed, "number");
+  assert.equal(typeof report.body.retailer.previewsFlagged, "number");
+  assert.ok(!report.text.includes("\"verdict\""));
   app.server.close(); mock.server.close(); app.server.closeAllConnections?.(); mock.server.closeAllConnections?.();
 });

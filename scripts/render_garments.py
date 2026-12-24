@@ -134,12 +134,12 @@ def render(name, kind, color, accent=None):
     return img
 
 items = [
-  ("harbour-wool-coat", "coat", (1, 31, 91), None),
+  ("harbour-trench-coat", "coat", (1, 31, 91), None),
   ("merino-crewneck", "crew", (153, 0, 0), None),
-  ("linen-overshirt", "shirt", (236, 230, 216), None),
-  ("cedar-hoodie", "hoodie", (92, 84, 74), None),
-  ("oxford-shirt", "shirt", (150, 180, 210), None),
-  ("quilted-vest", "vest", (85, 97, 70), None),
+  ("white-t-shirt", "shirt", (236, 230, 216), None),
+  ("sage-hoodie", "hoodie", (92, 84, 74), None),
+  ("grey-check-shirt", "shirt", (150, 180, 210), None),
+  ("rose-t-shirt", "vest", (85, 97, 70), None),
 ]
 ims = [render(*it) for it in items]
 th = [im.resize((300, 367)) for im in ims]

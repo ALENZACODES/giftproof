@@ -35,7 +35,7 @@ Other handling:
 - If a try-on fails to start or ends as failed, the server retries it once. There is at most one automatic retry per run, so one run uses at most 4 credits.
 - A live run is refused if fewer than 6 credits are left, which keeps a reserve for later runs.
 - Each preview is labelled "Generated preview" on screen, with the note that the real fit may differ.
-- A live gift can only be created with the live passcode, which the server reads from the `LIVE_PASSCODE` environment variable. If that variable is not set, live try-on is switched off and only the demo replay works. This stops anyone who reaches the server from spending credits.
+- A live gift can only be created with the live passcode, which the server reads from the `LIVE_PASSCODE` environment variable. If that variable is not set, live try-on is switched off and only the demo replay works. After 5 wrong passcodes from one address, that address is refused for 15 minutes. This stops anyone who reaches the server from spending credits.
 - Recipient photos and result images are deleted from the server after 24 hours.
 
 ## Demo replay
@@ -50,8 +50,8 @@ From the live runs on December 24, 2026:
 
 | Try-on | Result | Latency |
 | --- | --- | --- |
-| Harbour Wool Coat | Success | 18.1 s |
-| White Oxford Shirt (then listed as Linen Overshirt) | Success | 17.5 s |
+| Coat (Harbour Wool Coat, an earlier flat render) | Success | 18.1 s |
+| Third item (Linen Overshirt, an earlier flat render) | Success | 17.5 s |
 | Merino Crewneck | Could not be started, no credit used | none |
 | Merino Crewneck (single retry) | Success | 20.8 s |
 
@@ -63,16 +63,16 @@ From the live runs on December 24, 2026:
 ## Photos and images
 
 - Recipient sample photo: "Happy Smiling Man in Casual Attire Portrait" by Alfredo Dacosta on Pexels, photo id 41652096, [https://www.pexels.com/photo/happy-smiling-man-in-casual-attire-portrait-41652096/](https://www.pexels.com/photo/happy-smiling-man-in-casual-attire-portrait-41652096/). Used under the Pexels license ([https://www.pexels.com/license/](https://www.pexels.com/license/)), which allows free use.
-- Garment images: free photos from Pexels, used under the Pexels license ([https://www.pexels.com/license/](https://www.pexels.com/license/)). Each one was cropped to a single garment with no people and placed on a light grey background by `scripts/prepare_garments.py`.
+- Garment images: free photos from Pexels, used under the Pexels license ([https://www.pexels.com/license/](https://www.pexels.com/license/)). Each one was cropped to a single front-facing garment with no people and placed on a light grey background by `scripts/prepare_garments.py`.
 
 | Store item | Pexels photo | What the photo shows |
 | --- | --- | --- |
-| Harbour Wool Coat | [3998647](https://www.pexels.com/photo/3998647/) | Grey wool overcoat laid flat |
+| Harbour Trench Coat | [5424917](https://www.pexels.com/photo/5424917/) | Tan belted trench coat hanging on a hanger against a plain wall, cropped above the trousers below it |
 | Merino Crewneck | [12944791](https://www.pexels.com/photo/12944791/) | Red knit crewneck on a wooden hanger |
-| White Oxford Shirt | [10131161](https://www.pexels.com/photo/10131161/) | White button-up shirt on a hanger |
+| White T-shirt | [18257675](https://www.pexels.com/photo/18257675/) | White t-shirt hanging on a hanger against a plain light wall |
 | Sage Hoodie | [9594679](https://www.pexels.com/photo/9594679/) | Light sage green pullover hoodie |
-| Grey Check Shirt | [8967723](https://www.pexels.com/photo/8967723/) | Grey checked button-up shirt |
-| Rose Hoodie | [9367503](https://www.pexels.com/photo/9367503/) | Dusty pink pullover hoodie on a hanger |
+| Navy Check Shirt | [28297697](https://www.pexels.com/photo/28297697/) | Navy and white checked button-up shirt, folded, seen from above on a plain grey background |
+| Rose T-shirt | [9558761](https://www.pexels.com/photo/9558761/) | Dusty pink t-shirt hanging on a rack against a plain grey wall |
 
 The saved demo results in `demo-cache/` were made with the earlier flat garment renders, so the demo previews can differ from the current storefront photos.
 - Try-on results in `demo-cache/`: real Clothsy results for the sample photo.
@@ -105,7 +105,7 @@ The image has Node.js, Python 3, Pillow and NumPy. Leave out the key to run the 
 npm test
 ```
 
-The tests use a mock of the Clothsy API, so they never use credits. They cover the store rules, consent before any photo, the photo check, parallel live try-ons, the retry, the two-yes rule, the sealed order, the sealed pick, buyer privacy, the claimed recipient link, the live passcode, the one-item swap, demo replay and the credit reserve. Last run: 14 tests, 14 passed.
+The tests use a mock of the Clothsy API, so they never use credits. They cover the store rules, consent before any photo, the photo check, parallel live try-ons, the retry, the two-yes rule, the sealed order, the sealed pick, buyer privacy, the claimed recipient link, the live passcode, the one-item swap, demo replay and the credit reserve. Last run: 17 tests, 17 passed.
 
 ## Project layout
 

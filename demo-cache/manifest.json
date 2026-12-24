@@ -4,8 +4,8 @@
   "source": "Real Clothsy try-on results for the sample photo. The coat and overshirt come from one live run of three parallel try-ons. The crewneck failed to start in that run (no credit used) and comes from a single retry right after.",
   "items": [
     {
-      "productId": "harbour-wool-coat",
-      "file": "harbour-wool-coat.jpg",
+      "productId": "harbour-trench-coat",
+      "file": "harbour-trench-coat.jpg",
       "latencyMs": 18116,
       "parallel": true
     },
@@ -16,8 +16,8 @@
       "parallel": false
     },
     {
-      "productId": "linen-overshirt",
-      "file": "linen-overshirt.jpg",
+      "productId": "white-t-shirt",
+      "file": "white-t-shirt.jpg",
       "latencyMs": 17515,
       "parallel": true
     }

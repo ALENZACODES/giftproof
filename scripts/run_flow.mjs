@@ -2,7 +2,7 @@
 const base = process.argv[2] || "http://localhost:3000";
 const mode = process.argv[3] || "demo";
 const verdicts = (process.argv[4] || "wear:M,wear:L,no").split(",");
-const picks = ["harbour-wool-coat", "merino-crewneck", "linen-overshirt"];
+const picks = ["harbour-trench-coat", "merino-crewneck", "white-t-shirt"];
 const j = async (path, opts) => { const r = await fetch(base + path, opts); return { status: r.status, body: await r.json() }; };
 
 const created = await j("/api/gifts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ picks: picks.map((p) => ({ productId: p, note: "Chosen with you in mind." })), mode, buyerName: "Sam", recipientName: "Alex" }) });

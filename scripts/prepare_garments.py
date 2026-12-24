@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepares the storefront garment photos from free Pexels photos.
 Downloads are not done here: put the source photos in a folder and pass it as the first argument.
-Each output is cropped to one garment, with no people, and fitted on a 900x1100 light grey canvas.
+Each output is cropped to one front-facing garment, with no people, and fitted on a 900x1100 light grey canvas.
 """
 import sys
 from pathlib import Path
@@ -15,12 +15,12 @@ BG = (244, 245, 247)
 
 # product id: (source photo id, crop box as fractions left, top, right, bottom)
 ITEMS = {
-    "harbour-wool-coat": ("3998647", (0.165, 0.17, 0.47, 0.755)),
+    "harbour-trench-coat": ("5424917", (0.0, 0.05, 1.0, 0.80)),
     "merino-crewneck": ("12944791", (0.04, 0.0, 0.98, 1.0)),
-    "linen-overshirt": ("10131161", (0.44, 0.67, 1.0, 1.0)),
-    "cedar-hoodie": ("9594679", (0.47, 0.27, 0.86, 1.0)),
-    "oxford-shirt": ("8967723", (0.37, 0.11, 0.63, 0.90)),
-    "quilted-vest": ("9367503", (0.0, 0.0, 1.0, 1.0)),
+    "white-t-shirt": ("18257675", (0.15, 0.08, 0.92, 0.88)),
+    "sage-hoodie": ("9594679", (0.47, 0.27, 0.86, 1.0)),
+    "grey-check-shirt": ("28297697", (0.24, 0.16, 0.76, 0.88)),
+    "rose-t-shirt": ("9558761", (0.08, 0.06, 1.0, 0.86)),
 }
 
 

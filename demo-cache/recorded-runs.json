@@ -13,7 +13,7 @@
     "error": null,
     "items": [
       {
-        "productId": "harbour-wool-coat",
+        "productId": "harbour-trench-coat",
         "status": "success",
         "latencyMs": 18116,
         "flagged": false
@@ -26,7 +26,7 @@
         "message": "The try-on could not be started. No credit was used."
       },
       {
-        "productId": "linen-overshirt",
+        "productId": "white-t-shirt",
         "status": "success",
         "latencyMs": 17515,
         "flagged": false

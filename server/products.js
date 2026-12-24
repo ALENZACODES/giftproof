@@ -20,12 +20,12 @@ export const SIZE_CHART = {
 };
 
 export const PRODUCTS = [
-  { id: "harbour-wool-coat", name: "Harbour Wool Coat", kind: "Wool overcoat", title: "Grey wool overcoat", colour: "Grey" },
+  { id: "harbour-trench-coat", name: "Harbour Trench Coat", kind: "Belted trench coat", title: "Tan belted trench coat", colour: "Tan" },
   { id: "merino-crewneck", name: "Merino Crewneck", kind: "Knit sweater", title: "Red crewneck knit sweater", colour: "Red" },
-  { id: "linen-overshirt", name: "White Oxford Shirt", kind: "Cotton button-up shirt", title: "White button-up shirt", colour: "White" },
-  { id: "cedar-hoodie", name: "Sage Hoodie", kind: "Pullover hoodie", title: "Light sage green pullover hoodie", colour: "Sage green" },
-  { id: "oxford-shirt", name: "Grey Check Shirt", kind: "Checked button-up shirt", title: "Grey checked button-up shirt", colour: "Grey" },
-  { id: "quilted-vest", name: "Rose Hoodie", kind: "Pullover hoodie", title: "Dusty pink pullover hoodie", colour: "Dusty pink" },
+  { id: "white-t-shirt", name: "White T-shirt", kind: "Cotton t-shirt", title: "White t-shirt", colour: "White" },
+  { id: "sage-hoodie", name: "Sage Hoodie", kind: "Pullover hoodie", title: "Light sage green pullover hoodie", colour: "Sage green" },
+  { id: "grey-check-shirt", name: "Navy Check Shirt", kind: "Checked button-up shirt", title: "Navy and white checked button-up shirt", colour: "Navy" },
+  { id: "rose-t-shirt", name: "Rose T-shirt", kind: "Cotton t-shirt", title: "Dusty pink t-shirt", colour: "Dusty pink" },
 ].map((p) => ({ ...p, price: PRICE_CAD, image: `/garments/${p.id}.jpg` }));
 
 export function productById(id) {

@@ -84,6 +84,19 @@ export function createApp(options = {}) {
   const dataDir = options.dataDir || process.env.DATA_DIR || path.join(ROOT, "data");
   const clothsy = options.clothsy || createClothsy();
   const livePasscode = options.livePasscode ?? process.env.LIVE_PASSCODE ?? "";
+  const passcodeMaxFailures = Number(options.passcodeMaxFailures ?? 5);
+  const passcodeWindowMs = Number(options.passcodeWindowMs ?? 15 * 60 * 1000);
+  const passcodeFailures = new Map();
+  function clientAddress(req) {
+    const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    return fwd || req.socket.remoteAddress || "unknown";
+  }
+  function recentFailures(addr) {
+    const now = Date.now();
+    const list = (passcodeFailures.get(addr) || []).filter((t) => now - t < passcodeWindowMs);
+    if (list.length) passcodeFailures.set(addr, list); else passcodeFailures.delete(addr);
+    return list;
+  }
   const demoTimeScale = () => Number(options.demoTimeScale ?? process.env.DEMO_TIME_SCALE ?? 1);
   const storeFile = path.join(dataDir, "store.json");
   const resultsDir = path.join(dataDir, "results");
@@ -391,7 +404,7 @@ export function createApp(options = {}) {
     }
     if (g.status === "revealed") {
       const p = productById(g.selected);
-      view.reveal = { productId: p.id, name: p.name, productImage: p.image, note: g.picks.find((x) => x.productId === p.id).note, size: g.verdicts?.[p.id]?.size || null, preview: `/media/${g.recipientToken}/${p.id}` };
+      view.reveal = { productId: p.id, name: p.name, productImage: p.image, note: g.picks.find((x) => x.productId === p.id).note, swapped: Boolean(g.picks.find((x) => x.productId === p.id).swapped), size: g.verdicts?.[p.id]?.size || null, preview: `/media/${g.recipientToken}/${p.id}` };
     }
     return view;
   }
@@ -414,13 +427,12 @@ export function createApp(options = {}) {
       mode: g.mode,
       buyerName: g.buyerName,
       recipientName: g.recipientName,
-      picks: g.picks.map((p) => ({ ...productById(p.productId), note: p.note })),
+      picks: (g.originalPicks || g.picks).map((p) => ({ ...productById(p.productId), note: p.note })),
       recipientPath: `/r/${g.recipientToken}`,
       createdAt: g.createdAt,
     };
     view.ordered = Boolean(g.ordered);
     view.canOrder = g.status === "sealed";
-    view.swapsUsed = g.swapsUsed || 0;
     if (g.status === "revealed") {
       const p = productById(g.selected);
       view.reveal = { productId: p.id, name: p.name, productImage: p.image };
@@ -458,6 +470,11 @@ export function createApp(options = {}) {
       liveAvailable: clothsy.configured,
       liveCreditFloor: LIVE_CREDIT_FLOOR,
       demo: manifest ? { recordedAt: manifest.recordedAt, source: manifest.source || null } : null,
+      retailer: {
+        giftsSealed: Object.values(store.gifts).filter((g) => g.sealedAt).length,
+        swapsUsed: Object.values(store.gifts).reduce((n, g) => n + (g.swapsUsed || 0), 0),
+        previewsFlagged: liveItems.filter((i) => i.flagged).length,
+      },
       summary: {
         liveRuns: live.length,
         demoReplays: runs.length - live.length,
@@ -536,7 +553,13 @@ export function createApp(options = {}) {
       if (mode === "live" && !clothsy.configured) return fail(res, 400, "Live try-on is not configured on this server.");
       if (mode === "live") {
         if (!livePasscode) return fail(res, 403, "Live try-on is switched off on this server. Use the demo replay.");
-        if (!sameSecret(String(body.passcode || ""), livePasscode)) return fail(res, 403, "The live try-on passcode is missing or wrong.");
+        const addr = clientAddress(req);
+        if (recentFailures(addr).length >= passcodeMaxFailures) return fail(res, 429, "Too many wrong passcode attempts. Try again later, or use the demo replay.");
+        if (!sameSecret(String(body.passcode || ""), livePasscode)) {
+          passcodeFailures.set(addr, [...recentFailures(addr), Date.now()]);
+          return fail(res, 403, "The live try-on passcode is missing or wrong.");
+        }
+        passcodeFailures.delete(addr);
       }
       if (mode === "demo") {
         const manifest = demoManifest();
@@ -551,6 +574,7 @@ export function createApp(options = {}) {
         buyerName: String(body.buyerName || "").slice(0, 60),
         recipientName: String(body.recipientName || "").slice(0, 60),
         picks: picks.map((x) => ({ productId: x.productId, note: String(x.note || "").slice(0, 200) })),
+        originalPicks: picks.map((x) => ({ productId: x.productId, note: String(x.note || "").slice(0, 200) })),
         mode,
         status: "invited",
         consented: false,
@@ -663,6 +687,7 @@ export function createApp(options = {}) {
       g.swapHistory = [...(g.swapHistory || []), { replaced: replaceId, added: newId, at: new Date().toISOString() }];
       pick.productId = newId;
       pick.swapped = true;
+      pick.note = "";
       g.swapInProgress = true;
       g.status = "rendering";
       logEvent(g, "Recipient swapped one item.");

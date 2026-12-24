@@ -11,7 +11,6 @@ async function refresh() {
   $("#status").className = "notice" + (g.status === "short" || g.status === "failed" ? " warn" : "");
   const link = location.origin + g.recipientPath;
   $("#link").value = link;
-  $("#open").href = link;
   $("#picks").innerHTML = g.picks.map((p) => '<div class="row"><img class="thumb" src="' + p.image + '" alt=""><div><strong>' + esc(p.name) + '</strong><br><span class="small muted">' + (p.note ? "Note: " + esc(p.note) : "No note") + '</span></div></div>').join("");
   $("#order").innerHTML = g.canOrder
     ? '<div class="notice" style="margin-top:18px"><strong>The gift is sealed.</strong> Place the sealed order to let them open it. You will not know which item was picked until they open the box.</div><button id="placeOrder">Place sealed order</button><p id="orderErr" class="small" style="color:#990000"></p>'

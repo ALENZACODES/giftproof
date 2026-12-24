@@ -60,7 +60,7 @@ function drawConsent() {
   app.innerHTML = '<section class="card"><div class="body">' +
     '<h2>Before we start</h2>' +
     '<p>You will upload one photo of yourself. It is sent to a virtual try-on service to make three previews of you wearing the gifts. The person who sent the gift never sees your photo or the previews.</p>' +
-    '<p class="small muted">Your photo and the previews are deleted from this app within 24 hours. Photos sent to the try-on service are deleted by that service within 35 days.</p>' +
+    '<p class="small muted">Your photo and the previews are deleted from this app within 24 hours. Photos sent to the try-on service are deleted by that service at the latest 35 days after upload (<a href="https://clothsyai.fabricvton.com/docs/api/images" target="_blank" rel="noopener">Clothsy image docs</a>).</p>' +
     '<label class="check"><input type="checkbox" id="adult"> <span>I am 18 or older.</span></label>' +
     '<label class="check"><input type="checkbox" id="consent"> <span>I agree to my photo being used to make these try-on previews.</span></label>' +
     '<button id="agree" disabled>Continue</button> <p id="err" class="small" style="color:#990000"></p>' +
@@ -264,7 +264,7 @@ function playReveal() {
   const rt = $("#rt");
   rt.innerHTML = '<h2>It is the ' + esc(rv.name) + '.</h2>' +
     (rv.size ? '<p class="muted">Size ' + esc(rv.size) + '</p>' : "") +
-    (rv.note ? '<p class="note">' + esc(rv.note) + '</p>' : "") +
+    (rv.note ? '<p class="note">' + esc(rv.note) + '</p>' : rv.swapped ? '<p class="note">You chose this one in a swap.</p>' : "") +
     '<p class="small muted">Generated preview. The real fit may differ.</p>';
   rt.classList.add("show");
   const b = $("#open"); if (b) b.classList.add("hidden");
