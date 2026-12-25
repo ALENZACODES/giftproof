@@ -33,7 +33,7 @@ Other handling:
 
 - Result images are downloaded by the server and served only to the holder of the recipient link. Clothsy result links are never passed to the browser.
 - If a try-on fails to start or ends as failed, the server retries it once. There is at most one automatic retry per run, so one run uses at most 4 credits.
-- A live run is refused if fewer than 6 credits are left, which keeps a reserve for later runs.
+- A live run is refused if fewer than 3 credits plus the reserve set by LIVE_CREDIT_FLOOR are left. The default reserve is 3. The live site uses a reserve of 2, so with 8 credits left, two live runs of 3 credits each can go through and 2 credits stay in reserve.
 - Each preview is labelled "Generated preview" on screen, with the note that the real fit may differ.
 - A live gift can only be created with the live passcode, which the server reads from the `LIVE_PASSCODE` environment variable. If that variable is not set, live try-on is switched off and only the demo replay works. After 5 wrong passcodes from one address, that address is refused for 15 minutes. The address is the connection address, unless `TRUST_PROXY` is set to 1 because the server runs behind a proxy that sets `X-Forwarded-For`. This stops anyone who reaches the server from spending credits.
 - Recipient photos and result images are deleted from the server after 24 hours.
@@ -106,6 +106,10 @@ docker run --rm -p 3000:3000 -e CLOTHSY_API_KEY=... -e LIVE_PASSCODE=... giftpro
 ```
 
 The image has Node.js, Python 3, Pillow and NumPy. Leave out the key to run the demo replay only.
+
+## Testing the live site
+
+The live site is [https://giftproof.onrender.com](https://giftproof.onrender.com). It runs on a free Render service, which goes idle after 15 minutes without traffic. The first visit after that can take about a minute to load while the service starts again. Later pages load normally. Demo replay needs no passcode and uses no credits.
 
 ## Tests
 

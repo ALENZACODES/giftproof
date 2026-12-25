@@ -57,7 +57,7 @@
         "productId": "merino-crewneck",
         "status": "success",
         "latencyMs": 18995,
-        "flagged": false,
+        "flagged": true,
         "retried": true,
         "name": "Merino Crewneck"
       },

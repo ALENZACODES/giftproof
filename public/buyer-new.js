@@ -39,7 +39,7 @@ function render() {
   }).join("");
   $("#count").textContent = state.picked.length + " of 3 picked";
   $("#create").disabled = state.picked.length !== 3;
-  $("#modeNote").textContent = demoOnly ? "In demo replay the three saved items are preselected." : "";
+  $("#modeNote").textContent = demoOnly ? "In demo replay the three saved items are preselected." : "The three items already tried live are preselected. You can change them.";
 }
 
 function toggle(id) {
@@ -51,7 +51,7 @@ function toggle(id) {
 }
 
 document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener("change", () => {
-  if (isDemo()) state.picked = [...state.config.demoItems];
+  if (isDemo() || state.picked.length === 0) state.picked = [...state.config.demoItems];
   render();
 }));
 

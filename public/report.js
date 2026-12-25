@@ -32,8 +32,17 @@ async function load() {
   let html = "";
   if (ledger) {
     const dev = ledger.developmentCreditsUsed, demo = ledger.demoAndJudgingCreditsUsed ?? 0;
-    html += '<div class="meter" title="20 free credits">' + Array.from({ length: 20 }, (_, i) => '<span class="' + (i < dev ? "dev" : i < dev + demo ? "used" : "") + '"></span>').join("") + '</div>';
-    html += '<p class="small muted">Navy: used while building (' + dev + '). Red: used for recorded runs (' + demo + '). Light: still available (' + (20 - dev - demo) + ' of 20). From the saved credit ledger, checked ' + esc(ledger.checkedAt) + '.</p>';
+    const total = ledger.freeCreditsTotal ?? 20;
+    // If a live run on this server is newer than the saved ledger, use the balance it read after that run.
+    const ledgerTime = Date.parse(String(ledger.checkedAt || '').replace(' ET', ' GMT-0500')) || 0;
+    const newer = liveRuns.filter((run) => !run.recorded && run.creditsAfter != null && Date.parse(run.startedAt) > ledgerTime)
+      .sort((x, y) => Date.parse(y.startedAt) - Date.parse(x.startedAt))[0];
+    const left = newer ? newer.creditsAfter : (ledger.creditsLeft ?? total - dev - demo);
+    const used = Math.max(0, total - left);
+    const devShown = Math.min(dev, used), laterShown = Math.max(0, used - devShown);
+    html += '<div class="meter" title="' + total + ' free credits">' + Array.from({ length: total }, (_, i) => '<span class="' + (i < devShown ? "dev" : i < devShown + laterShown ? "used" : "") + '"></span>').join("") + '</div>';
+    html += '<p class="small muted">Navy: used while building (' + devShown + '). Red: used for recorded runs and later live runs (' + laterShown + '). Light: still available (' + left + ' of ' + total + '). ' +
+      (newer ? 'Balance read from the Clothsy account after the latest live run, ' + esc(new Date(newer.startedAt).toLocaleString()) + '.' : 'From the saved credit ledger, checked ' + esc(ledger.checkedAt) + '.') + '</p>';
   }
   html += '<p>' + s.liveRuns + ' live run' + (s.liveRuns === 1 ? "" : "s") + ' and ' + s.demoReplays + ' demo replay' + (s.demoReplays === 1 ? "" : "s") + ' on this server. Live runs used ' + s.creditsUsedLive + ' credits in total. Demo replays are left out of the chart and the tables because they repeat saved timings.</p>';
   $("#credits").innerHTML = html;
