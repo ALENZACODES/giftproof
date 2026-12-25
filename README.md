@@ -137,9 +137,8 @@ test/                  Tests with a mocked Clothsy API
 
 ## Limits
 
-- Gifts and runs made on the hosted site are kept only until the free Render service goes idle, because its local files are cleared when it spins down. The recorded runs stay, because they ship in `demo-cache/`. The credit meter on the report reads the current balance from the Clothsy account, so it stays right after that.
+- Gifts are kept in a local JSON file on the server. On the hosted site, gifts and runs are kept only until the free Render service goes idle, because its local files are cleared when it spins down. The recorded runs stay, because they ship in `demo-cache/`. The credit meter on the report reads the current balance from the Clothsy account, so it stays right after that.
 - The photo check looks at size, orientation, brightness and sharpness. It does not detect how many people are in the photo. Clothsy rejects photos that do not show exactly one adult, and a failed try-on is refunded.
-- Gifts are kept in a local JSON file on the server.
 - Sizes are picked by the recipient. The app does not predict a size.
 - The fitting room is claimed by the first browser that agrees to the try-on. If the buyer opens the link and agrees first, the buyer claims the room, and the recipient then sees that it is already claimed.
 
