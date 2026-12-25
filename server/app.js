@@ -470,8 +470,23 @@ export function createApp(options = {}) {
     return view;
   }
 
-  function reportView() {
+  // Balance from GET /account, cached for 60 seconds. Reading the account does not use credits.
+  let accountCache = { at: 0, credits: null };
+  async function accountCredits() {
+    if (!clothsy.configured) return null;
+    if (Date.now() - accountCache.at < 60000) return accountCache.credits;
+    try {
+      const acct = await clothsy.account();
+      accountCache = { at: Date.now(), credits: typeof acct.credits === "number" ? acct.credits : null };
+    } catch {
+      accountCache = { at: Date.now(), credits: null };
+    }
+    return accountCache.credits;
+  }
+
+  async function reportView() {
     const manifest = demoManifest();
+    const creditsNow = await accountCredits();
     const runs = store.runs.filter((r) => r.totalMs != null).map((r) => ({
       runId: r.id.slice(0, 8),
       mode: r.mode,
@@ -501,6 +516,7 @@ export function createApp(options = {}) {
     return {
       liveAvailable: clothsy.configured,
       liveCreditFloor: LIVE_CREDIT_FLOOR,
+      creditsNow,
       demo: manifest ? { recordedAt: manifest.recordedAt, source: manifest.source || null } : null,
       retailer: {
         giftsSealed: Object.values(store.gifts).filter((g) => g.sealedAt).length,
@@ -793,7 +809,7 @@ export function createApp(options = {}) {
       return res.end(body);
     }
 
-    if (p === "/api/report" && m === "GET") return send(res, 200, reportView());
+    if (p === "/api/report" && m === "GET") return send(res, 200, await reportView());
 
     if (p.startsWith("/api/")) return fail(res, 404, "Not found");
     if (m !== "GET") return fail(res, 405, "Method not allowed");

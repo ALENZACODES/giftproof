@@ -23,6 +23,7 @@ function render() {
       '<span class="tick" aria-hidden="true">&#10003;</span>' +
       '<img class="pic" src="' + p.image + '" alt="' + esc(p.name) + '">' +
       (inDemo ? "" : '<span class="live-only">Live only</span>') +
+      (!demoOnly && !state.config.demoItems.includes(p.id) ? '<span class="live-only untried">Not yet tried live</span>' : "") +
       '<div class="body"><h3>' + esc(p.name) + '</h3><div class="price">' + esc(p.kind) + ' &middot; $' + p.price + ' CAD</div></div>' +
     '</article>';
   }).join("");
